@@ -98,8 +98,20 @@
   ];
   const emergencyAlert = {initialized:false,known:new Set(),active:new Map(),enabled:false,timer:null,player:null,preview:null,choice:0};
   const sosSnooze=new Map();
-  function pendingAlerts(){return Store.getIncidents('ALL').filter(i=>i.status==='RECIBIDA_SERVIDOR');}
-  function alertLabel(inc){return [inc.priority||'SIN TRIAGE',inc.baseId||'BASE SIN DEFINIR',inc.manualAddress||'Ubicación en incidente'].join(' · ');}
+  let flicAlerts=[];
+  async function refreshFlicAlerts(){
+    if(!Store.isStaff()){flicAlerts=[];return;}
+    const {data,error}=await Store._getState().supabase.rpc('flic_central_pending');
+    if(error)throw error;
+    flicAlerts=(data||[]).map(e=>({id:'flic-sim:'+e.event_id,eventId:e.event_id,simulation:true,priority:'ROJO',status:'RECIBIDA_SERVIDOR',createdAt:e.received_at,socioName:e.socio_name,latitude:e.latitude,longitude:e.longitude}));
+  }
+  async function acknowledgeFlic(i){
+    const {data,error}=await Store._getState().supabase.rpc('flic_central_ack',{event_id:i.eventId});
+    if(error||!data){toast('No se pudo confirmar la simulación; actualizá SOS.');return;}
+    flicAlerts=flicAlerts.filter(e=>e.id!==i.id);emergencyAlert.active.delete(i.id);checkNewEmergencyAlerts();
+  }
+  function pendingAlerts(){return [...Store.getIncidents('ALL').filter(i=>i.status==='RECIBIDA_SERVIDOR'),...flicAlerts];}
+  function alertLabel(inc){if(inc.simulation)return 'SOS FLIC — SIMULACIÓN · '+inc.socioName+' · '+(inc.latitude==null?'GPS no recibido':inc.latitude+', '+inc.longitude)+' · '+new Date(inc.createdAt).toLocaleTimeString();return [inc.priority||'SIN TRIAGE',inc.baseId||'BASE SIN DEFINIR',inc.manualAddress||'Ubicación en incidente'].join(' · ');}
   window.E360SetAlarmVolume=function(v){window.E360AlarmVolume=Math.max(.5,Math.min(1,Number(v)||1));for(const p of [emergencyAlert.player,emergencyAlert.preview])if(p)p.volume=window.E360AlarmVolume;};
   function alarmUrl(){return 'assets/audio/'+EMP_ALARM_FILES[emergencyAlert.choice].file;}
   function stopEmergencyTone(){
@@ -146,14 +158,15 @@
     if(overlay.dataset.renderSignature===signature && overlay.childElementCount) return;
     overlay.dataset.renderSignature=signature;
     overlay.replaceChildren();
-    const title = el('h2', {textContent: '🚨 NUEVA ALERTA DE EMERGENCIA'});
+    const title = el('h2', {textContent: items[0].simulation?'SOS FLIC — SIMULACIÓN':'🚨 NUEVA ALERTA DE EMERGENCIA'});
     overlay.appendChild(title);
     overlay.appendChild(el('p',{textContent:items.length === 1 ? 'Requiere atención de Central' : items.length + ' alertas requieren atención'}));
     const inc = items[0];
     overlay.appendChild(el('div',{className:'emp-emergency-description',textContent:alertLabel(inc)}));
     overlay.appendChild(el('div',{className:'emp-emergency-id',textContent:'Incidente: '+inc.id}));
     const actions=el('div',{className:'emp-emergency-actions'});
-    const view=el('button',{type:'button',textContent:'VER INCIDENTE',onclick:()=>{
+    const view=el('button',{type:'button',textContent:inc.simulation?'CONFIRMAR SIMULACIÓN':'VER INCIDENTE',onclick:()=>{
+      if(inc.simulation){void acknowledgeFlic(inc);return;}
       ui.baseFilter='ALL';const sel=document.getElementById('centralBaseSelector');if(sel)sel.value='ALL';
       ui.incidentFilter='active';document.querySelectorAll('.btn-incident-filter').forEach(b=>b.classList.toggle('active',b.dataset.filter==='active'));
       if(!openIncident(inc.id))return;sosSnooze.set(String(inc.id),Date.now()+15000);emergencyAlert.active.delete(String(inc.id));renderEmergencyOverlay();renderAll();
@@ -165,6 +178,7 @@
     actions.append(view,dismiss);overlay.appendChild(actions);
     if(items.length>1) items.slice(1).forEach(other=>{
       overlay.appendChild(el('button',{type:'button',textContent:'Abrir '+other.id+' · '+alertLabel(other),onclick:()=>{
+        if(other.simulation){void acknowledgeFlic(other);return;}
         if(!openIncident(other.id))return;
         sosSnooze.set(String(other.id),Date.now()+15000);emergencyAlert.active.delete(String(other.id));renderEmergencyOverlay();
       }}));
@@ -1912,7 +1926,7 @@
     async function syncSOS(){
       if(sosSyncBusy||document.getElementById('centralApp')?.hidden||document.hidden)return;
       sosSyncBusy=true;
-      try{await Store.refreshIncidentsNow();renderSilent();checkNewEmergencyAlerts();}
+      try{await Store.refreshIncidentsNow();renderSilent();checkNewEmergencyAlerts();try{await refreshFlicAlerts();checkNewEmergencyAlerts();}catch(err){console.warn('[Central] Flic:',err);}}
       catch(err){console.error('[Central] Falló actualización de SOS:',err);}
       finally{sosSyncBusy=false;}
     }
