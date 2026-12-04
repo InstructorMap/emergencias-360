@@ -98,15 +98,15 @@
           <a href="https://github.com/InstructorMap/emergencias-360/releases/latest/download/app-debug.apk" class="btn-apk-header" title="Descargar app Android" target="_blank" rel="noopener">📱 APK</a>
           <button type="button" id="btnModoMayor" class="btn-modo-mayor" aria-pressed="false" title="Modo Adulto Mayor (WCAG AAA)">👴 Mayor</button>
           <button type="button" id="btnLogout" class="btn-logout" title="Cerrar sesión">Salir</button>
-          <div class="avatar-circle" id="avatarCircle" aria-hidden="true">MP</div>
-          <span class="pill-socio-habilitado" id="pillSocio">✓ Socio Habilitado</span>
+          <div class="avatar-circle" id="avatarCircle" aria-hidden="true">—</div>
+          <span class="pill-socio-habilitado" id="pillSocio">Estado sin verificar</span>
         </div>
       </div>
 
       <div class="header-status">
         <div class="status-item" id="connStatus" aria-live="polite">
-          <span class="dot dot-online" id="connDot"></span>
-          <span id="connText">Online</span>
+          <span class="dot" id="connDot"></span>
+          <span id="connText">Verificando conexión</span>
         </div>
         <label class="base-selector">
           <span class="sr-only">Sede operativa actual</span>
@@ -146,7 +146,7 @@
             <span class="sos-label">SOS</span>
           </button>
           <div class="card-sos-hint">Mantené presionado 1.5s para emitir la alerta</div>
-          <div class="card-sos-estado" id="incidentEstadoInicio">Sin incidentes activos</div>
+          <div class="card-sos-estado" id="incidentEstadoInicio">Consultando estado</div>
         </div>
 
         <div class="card-linea-directa">
@@ -217,7 +217,7 @@
           <button type="button" class="btn-secondary" id="btnGps">Capturar mi ubicación</button>
           <div class="manual-fallback" id="manualFallback" hidden>
             <label for="manualDir">No pudimos obtener tu GPS. Escribí tu dirección o referencia:</label>
-            <input type="text" id="manualDir" maxlength="160" placeholder="Ej: J. Vucetich 88, Dolores" />
+            <input type="text" id="manualDir" maxlength="160" placeholder="Calle, número y localidad" />
           </div>
         </div>
         <div class="incident-panel" id="incidentPanel" hidden>
