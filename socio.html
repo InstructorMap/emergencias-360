@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
   <link rel="stylesheet" href="css/emp-premium-theme.css?v=2" />
-  <link rel="stylesheet" href="css/socio-app.css?v=20261123-v11" />
+  <link rel="stylesheet" href="css/socio-app.css?v=20261204-v12" />
   <link rel="stylesheet" href="css/emp-triaje-socio.css?v=1" />
 <style>
 #empFamilyContacts{margin:16px 0;padding:16px;border-radius:16px}
@@ -41,6 +41,28 @@ body.emp-themed .bottom-nav #nav-sos:not(.active) .nav-text{color:#b71930!import
 body.emp-themed .bottom-nav #nav-sos:not(.active){opacity:1!important}
 #empAccessibilityToggle{padding:3px!important;z-index:1202!important}
 #empAccessibilityToggle img{display:block;width:100%;height:100%;object-fit:contain;border-radius:50%}
+</style>
+<style>
+/* Entrega 2: cabecera compacta e inicio, sin alterar controles asistenciales. */
+body.emp-themed #appNormal .app-header{padding:8px 12px!important}
+body.emp-themed #appNormal .header-top{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}
+body.emp-themed #appNormal .app-header .emp-brand{flex:0 1 auto!important;gap:6px!important;padding:4px 8px!important;min-width:0!important}
+body.emp-themed #appNormal .app-header .emp-brand svg,body.emp-themed #appNormal .app-header .emp-brand img{max-width:76px!important;max-height:32px!important}
+body.emp-themed #appNormal .header-right{flex:1 1 150px!important;display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:5px!important;flex-wrap:wrap!important}
+body.emp-themed #appNormal .header-status{margin:4px 0!important;padding:0!important;gap:8px!important}
+body.emp-themed #appNormal .banner-legal{margin:0!important;padding:0!important}
+body.emp-themed #tab-inicio .panel-title{margin:8px 0!important}
+body.emp-themed #tab-inicio .card-sos-destacada{margin:0 0 12px!important;padding:12px!important}
+body.emp-themed #tab-inicio #empTriaje{margin:12px 0!important}
+body.emp-themed #tab-inicio .grid-accesos-rapidos{gap:10px!important;margin:12px 0!important}
+body.emp-themed #tab-inicio .servicios-lista{gap:10px!important}
+body.emp-themed .bottom-nav #nav-sos:not(.active) .nav-text{color:inherit!important}
+body.emp-themed .bottom-nav #nav-sos:not(.active){background:#b71930!important;color:#fff!important}
+@media(max-width:420px){
+body.emp-themed #appNormal .app-header .emp-brand-text{display:none!important}
+body.emp-themed #appNormal .header-right{flex-basis:190px!important}
+body.emp-themed #appNormal .header-right button{min-height:44px!important}
+}
 </style>
 </head>
 <body class="emp-themed">
@@ -145,8 +167,6 @@ body.emp-themed .bottom-nav #nav-sos:not(.active){opacity:1!important}
       <section class="tab-panel" id="tab-inicio" data-tab="inicio" role="tabpanel" aria-labelledby="nav-inicio">
         <h1 class="panel-title">Inicio <span class="tag-linea-a">Línea A</span></h1>
 
-        <section id="empTriaje" aria-label="Solicitar consulta o visita domiciliaria"></section>
-
         <div class="card-sos-destacada">
           <div class="card-sos-header">
             <span class="card-sos-title">Urgencias y Guardias SOS</span>
@@ -159,6 +179,8 @@ body.emp-themed .bottom-nav #nav-sos:not(.active){opacity:1!important}
           <div class="card-sos-hint">Mantené presionado 1.5s para emitir la alerta</div>
           <div class="card-sos-estado" id="incidentEstadoInicio">Consultando estado</div>
         </div>
+
+        <section id="empTriaje" aria-label="Solicitar consulta o visita domiciliaria"></section>
 
         <div class="card-linea-directa">
           <div class="cld-title">Línea de Atención Directa EMP 24 hs</div>
