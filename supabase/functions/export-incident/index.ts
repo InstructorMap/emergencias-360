@@ -64,7 +64,7 @@ async function generatePdf(incident: any, profile: any, mediaList: any[], hcNumb
   drawText(page,fmtDate(incident.created_at), { x: 180, y, size: 10, font });
   y -= 18;
   drawText(page,'Sede:', { x: 50, y, size: 10, font: fontBold });
-  drawText(page,incident.base_id === 'LA_COSTA' ? 'La Costa (LC)' : 'Dolores (DL)', { x: 180, y, size: 10, font });
+  drawText(page,incident.base_id === 'LA_COSTA' ? 'La Costa (LC)' : incident.base_id === 'DOLORES' ? 'Dolores (DL)' : safeText(incident.base_id || 'Sin sede registrada'), { x: 180, y, size: 10, font });
   y -= 18;
   drawText(page,'Tipo de guardia:', { x: 50, y, size: 10, font: fontBold });
   drawText(page,safeText(incident.guardia_code), { x: 180, y, size: 10, font });
@@ -174,8 +174,8 @@ async function buildZip(
     'EMP - EMERGENCIAS MÉDICAS PRIVADAS',
     'Historia Clínica: ' + hcNumber,
     'Incidente: ' + incident.id,
-    'Fecha de cierre: ' + fmtDate(incident.created_at),
-    'Sede: ' + (incident.base_id === 'LA_COSTA' ? 'La Costa' : 'Dolores'),
+    'Fecha de cierre: ' + (Array.isArray(incident.status_history) && incident.status_history.filter((h:any)=>h.status==='CERRADA'&&h.ts).at(-1)?.ts ? fmtDate(incident.status_history.filter((h:any)=>h.status==='CERRADA'&&h.ts).at(-1).ts) : 'Sin fecha registrada'),
+    'Sede: ' + (incident.base_id === 'LA_COSTA' ? 'La Costa' : incident.base_id === 'DOLORES' ? 'Dolores' : safeText(incident.base_id || 'Sin sede registrada')),
     'Guardia: ' + safeText(incident.guardia_code),
     '',
     'Archivos adjuntos: ' + mediaFiles.length,
@@ -189,10 +189,11 @@ async function buildZip(
   const videosFolder = root.folder('videos')!;
 
   for (const f of mediaFiles) {
-    const name = f.path.split('/').pop() || 'archivo';
+    const name = String(mediaFiles.indexOf(f)+1).padStart(4,'0')+'_'+(f.path.split('/').pop() || 'archivo');
     if (f.type === 'audio') audioFolder.file(name, f.bytes);
     else if (f.type === 'photo') fotosFolder.file(name, f.bytes);
     else if (f.type === 'video') videosFolder.file(name, f.bytes);
+    else root.folder('otros')!.file(name,f.bytes);
   }
 
   return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
@@ -252,10 +253,11 @@ serve(async (req: Request) => {
     }
 
     // Leer media
-    const { data: mediaList } = await sb.from('incident_media')
+    const { data: mediaList, error: mediaError } = await sb.from('incident_media')
       .select('*')
       .eq('incident_id', incidentId);
 
+    if(mediaError) throw new Error('No se pudo consultar el índice de adjuntos');
     // Descargar archivos
     const mediaFiles: { type: string; path: string; bytes: Uint8Array }[] = [];
     for (const m of (mediaList || [])) {
@@ -263,11 +265,11 @@ serve(async (req: Request) => {
         const { data: fileData, error } = await sb.storage
           .from('incident-media')
           .download(m.storage_path);
-        if (error || !fileData) { console.warn('No se pudo bajar:', m.storage_path); continue; }
+        if (error || !fileData) throw new Error('Adjunto no disponible');
         const bytes = new Uint8Array(await fileData.arrayBuffer());
         mediaFiles.push({ type: m.type, path: m.storage_path, bytes });
       } catch (e) {
-        console.warn('Error descargando:', m.storage_path, e);
+        throw new Error('Expediente incompleto: no se pudo recuperar un adjunto. Reintentá la exportación.');
       }
     }
 
