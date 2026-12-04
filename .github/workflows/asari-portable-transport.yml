@@ -1,0 +1,13 @@
+name: ASARI portable transport
+on:
+  push:
+    paths:
+      - 'firmware/asari-sos/adapters/portable/**'
+      - '.github/workflows/asari-portable-transport.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -Wall -Wextra -Werror firmware/asari-sos/adapters/portable/test_transport.cpp -o /tmp/test-transport && /tmp/test-transport
