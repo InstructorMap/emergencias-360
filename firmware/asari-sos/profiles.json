@@ -3,13 +3,15 @@
   "profiles": [
     {
       "chip": "BK7231N",
-      "module": "CB2S/CB3S",
+      "module": "CB2S/CB3S/CBU",
       "framework": "LibreTiny",
       "status": "candidate",
       "gpio": null,
       "flash": null,
       "adapter": "pending",
-      "flash_allowed": false
+      "flash_allowed": false,
+      "scope": "priority",
+      "priority": 1
     },
     {
       "chip": "BK7231T",
@@ -19,7 +21,9 @@
       "gpio": null,
       "flash": null,
       "adapter": "pending",
-      "flash_allowed": false
+      "flash_allowed": false,
+      "scope": "priority",
+      "priority": 2
     },
     {
       "chip": "ESP8266",
@@ -29,7 +33,9 @@
       "gpio": null,
       "flash": null,
       "adapter": "pending",
-      "flash_allowed": false
+      "flash_allowed": false,
+      "scope": "priority",
+      "priority": 4
     },
     {
       "chip": "ESP8285",
@@ -39,7 +45,9 @@
       "gpio": null,
       "flash": null,
       "adapter": "pending",
-      "flash_allowed": false
+      "flash_allowed": false,
+      "scope": "priority",
+      "priority": 5
     },
     {
       "chip": "ESP32",
@@ -49,7 +57,9 @@
       "gpio": null,
       "flash": null,
       "adapter": "pending",
-      "flash_allowed": false
+      "flash_allowed": false,
+      "scope": "reserve",
+      "priority": null
     },
     {
       "chip": "RTL8710BN",
@@ -59,7 +69,9 @@
       "gpio": null,
       "flash": null,
       "adapter": "pending",
-      "flash_allowed": false
+      "flash_allowed": false,
+      "scope": "reserve",
+      "priority": null
     },
     {
       "chip": "RTL8720CF",
@@ -69,7 +81,9 @@
       "gpio": null,
       "flash": null,
       "adapter": "pending",
-      "flash_allowed": false
+      "flash_allowed": false,
+      "scope": "priority",
+      "priority": 3
     },
     {
       "chip": "LN882H",
@@ -79,7 +93,9 @@
       "gpio": null,
       "flash": null,
       "adapter": "pending",
-      "flash_allowed": false
+      "flash_allowed": false,
+      "scope": "reserve",
+      "priority": null
     }
   ]
 }
