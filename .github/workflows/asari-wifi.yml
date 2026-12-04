@@ -1,0 +1,14 @@
+name: ASARI WiFi policy
+on:
+  push:
+    paths:
+      - 'firmware/asari-sos/include/wifi_manager.hpp'
+      - 'firmware/asari-sos/tests/wifi_test.cpp'
+      - '.github/workflows/asari-wifi.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -Wall -Wextra -Werror firmware/asari-sos/tests/wifi_test.cpp -o /tmp/wifi-test && /tmp/wifi-test
