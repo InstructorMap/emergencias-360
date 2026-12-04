@@ -639,6 +639,8 @@
 
     async refreshIncidentsNow(strict=false) { await refreshIncidentsFallback(strict); return this.getIncidents('ALL'); },
     login, loginWithEmail, logout, changePassword,
+    async pendingWifiTechnical(){const {data,error}=await state.supabase.rpc("wifi_technical_pending");if(error)throw error;return data||[];},
+    async ackWifiTechnical(id){const {data,error}=await state.supabase.rpc("wifi_technical_ack",{p_id:id});if(error||!data)throw error||new Error("Sin confirmación");},
     async listWifiTechnicalAlerts(){const {data,error}=await state.supabase.rpc("wifi_technical_staff");if(error)throw error;return data||[];},
     async listWifiMonitors(){const {data,error}=await state.supabase.rpc("wifi_monitor_staff");if(error)throw error;return data||[];},
     async registerWifiMonitor(hash){const {error}=await state.supabase.rpc("wifi_monitor_register",{p_hash:hash});if(error)throw error;},
