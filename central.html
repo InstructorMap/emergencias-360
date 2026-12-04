@@ -247,6 +247,7 @@
 <div id="empRecovery" style="margin:10px 0;display:grid;gap:6px"><strong>Recuperación de sincronización</strong><output role="status" aria-live="polite">En espera</output><button type="button">Reintentar sincronización</button></div><details><summary>Antigüedad de posiciones por móvil</summary><ul class="health-gps-list"></ul></details>
 </section>
     </div>
+    <section id="empWifiMonitor" class="emp-comms" aria-label="Supervisión de pulsadores WiFi"><header><strong>PULSADORES WIFI — ESTADO TÉCNICO</strong><button type="button">Actualizar</button></header><output role="status">Consultando servidor</output><table style="width:100%;text-align:left"><thead><tr><th>Socio</th><th>Estado</th><th>Último reporte</th></tr></thead><tbody></tbody></table></section>
     <section id="empServiceInbox" class="emp-service-inbox" tabindex="-1" aria-label="Solicitudes asistenciales"></section>
     </main>
 
@@ -266,7 +267,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script src="js/state-machine.js"></script>
-  <script src="js/store.js?v=manual-base-1"></script>
+  <script src="js/store.js?v=wifi-monitor-1"></script>
   <script src="js/capacitor-bridge.js"></script>
   <script src="js/ptt.js?v=20261125-recovery"></script>
   <script src="js/media.js"></script>
@@ -312,5 +313,6 @@ if(new URLSearchParams(location.search).get('radioTest')==='1'){
 <script src="js/central-health-monitor.js?v=1"></script>
 <script src="js/central-recovery.js?v=2"></script>
 <script src="js/central-sos-monitor.js?v=2"></script>
+<script src="js/central-wifi-monitor.js?v=1"></script>
 </body>
 </html>
