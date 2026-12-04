@@ -79,7 +79,7 @@ jobs:
           root=Path('android/app/src/main/java/com/emp/emergencias')
           activity=root/'MainActivity.java'
           assert activity.is_file(), 'Missing generated Socio MainActivity'
-          for name in ['TuyaProtocol.java','SosDevicesPlugin.java','SosMonitorService.java','SosEventQueue.java','SosNativeSync.java','SosBootReceiver.java','FlicMonitorService.java']:
+          for name in ['TuyaProtocol.java','SosDevicesPlugin.java','SosMonitorService.java','SosEventQueue.java','SosNativeSync.java','SosBootReceiver.java','FlicMonitorService.java','FlicNativeSync.java']:
               shutil.copyfile(Path('integrations/socio-android')/name,root/name)
           s=activity.read_text()
           if 'registerPlugin(SosDevicesPlugin.class)' not in s:
