@@ -7,12 +7,14 @@ function mount(){
  const host=document.getElementById('empAudioQueue');if(!host)return;
  const list=host.querySelector('.audio-rows'),status=host.querySelector('output'),player=host.querySelector('audio'),next=host.querySelector('.audio-next');
  function persist(){if(!owner)return;try{localStorage.setItem('emp-audio-heard:'+owner,JSON.stringify([...heard].slice(-2000)));}catch(e){status.textContent='No se pudo guardar el estado de escucha local';}}
+ const dock=document.createElement('section');dock.id='empGlobalAudioPending';dock.setAttribute('aria-label','Comunicaciones pendientes de escucha');document.body.append(dock);
  const key=m=>String(m.id||m.storage_path);
+ function drawDock(){const pending=sorted().filter(m=>!heard.has(key(m)));dock.hidden=!pending.length;dock.replaceChildren();if(!pending.length)return;const h=document.createElement('strong');h.textContent=pending.length+' comunicaciones pendientes';dock.append(h);for(const m of pending){const b=document.createElement('button');b.type='button';b.className='emp-pending-audio';b.dataset.priority=m.priority||'';b.textContent=(playing===key(m)?'Reproduciendo · ':'Escuchar · ')+(m.unit||'Móvil sin identificar')+' · '+new Date(m.created_at).toLocaleTimeString('es-AR');b.title='Incidente '+m.incident_id;b.onclick=()=>listen(m);dock.append(b);}const note=document.createElement('small');note.textContent=status.textContent;dock.append(note);}
  const rank=m=>urgent.has(key(m))?0:m.priority==='ROJO'?1:2;
  const sorted=()=>rows.slice().sort((a,b)=>Number(heard.has(key(a)))-Number(heard.has(key(b)))||rank(a)-rank(b)||Date.parse(a.created_at)-Date.parse(b.created_at));
  function draw(){
  const ordered=sorted(),sig=JSON.stringify([ordered.map(m=>[key(m),rank(m),heard.has(key(m)),m.unit,m.uploaded_by]),playing]);
- if(list.dataset.sig===sig)return;list.dataset.sig=sig;list.replaceChildren();
+ drawDock();if(list.dataset.sig===sig)return;list.dataset.sig=sig;list.replaceChildren();
  host.querySelector('.audio-count').textContent=rows.filter(m=>!heard.has(key(m))).length+' pendientes de escucha';
  ordered.forEach(m=>{
  const row=document.createElement('div'),label=document.createElement('span'),play=document.createElement('button'),priority=document.createElement('button');
@@ -23,7 +25,7 @@ function mount(){
  });
  }
  async function listen(m){
- if(window.E360PTT?.isReady()||window.E360GroupRadioBusy||window.E360IndividualRadioConnecting){status.textContent='Desconectá PTT antes de reproducir grabaciones.';return;}
+ if(window.E360PTT?.isReady()||window.E360GroupRadioBusy||window.E360IndividualRadioConnecting){status.textContent='Desconectá PTT antes de reproducir grabaciones.';drawDock();return;}
  const token=++generation;player.pause();playing=null;
  try{const sb=Store._getState().supabase;const {data,error}=await sb.storage.from('incident-media').createSignedUrl(m.storage_path,300);if(error||!data?.signedUrl)throw Error('Audio no disponible');
  if(token!==generation)return;if(window.E360PTT?.isReady()||window.E360GroupRadioBusy||window.E360IndividualRadioConnecting)throw Error('PTT activo');
