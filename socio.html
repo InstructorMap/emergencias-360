@@ -64,6 +64,15 @@ body.emp-themed #appNormal .header-right{flex-basis:190px!important}
 body.emp-themed #appNormal .header-right button{min-height:44px!important}
 }
 </style>
+<style>
+body.emp-themed #tab-ficha .account-intro{margin:0 0 14px;line-height:1.5;color:inherit}
+body.emp-themed #tab-ficha .account-group{margin:10px 0;border:1px solid #7894af;border-radius:14px;background:var(--card-bg,transparent);color:inherit;overflow:hidden}
+body.emp-themed #tab-ficha .account-group>summary{cursor:pointer;min-height:52px;padding:14px;box-sizing:border-box;font-weight:700;font-size:1rem;line-height:1.4;color:inherit;overflow-wrap:anywhere}
+body.emp-themed #tab-ficha .account-group>summary:focus-visible{outline:3px solid currentColor;outline-offset:-4px}
+body.emp-themed #tab-ficha .account-content{padding:0 12px 12px;min-width:0}
+body.emp-themed #tab-ficha .account-content .section-card{margin:8px 0!important}
+body.emp-themed #tab-ficha .account-content input:not([type=checkbox]),body.emp-themed #tab-ficha .account-content select,body.emp-themed #tab-ficha .account-content textarea{max-width:100%;box-sizing:border-box}
+</style>
 </head>
 <body class="emp-themed">
 
@@ -200,11 +209,11 @@ body.emp-themed #appNormal .header-right button{min-height:44px!important}
             <span class="ar-icon ar-icon-orange">🏷️</span>
             <span class="ar-label">Red de Beneficios</span>
           </button>
-          <button type="button" class="acceso-rapido" data-goto="ficha">
+          <button type="button" class="acceso-rapido" data-goto="ficha" data-account-open="account-med">
             <span class="ar-icon ar-icon-green">💊</span>
             <span class="ar-label">Mi Medicación</span>
           </button>
-          <button type="button" class="acceso-rapido" data-goto="ficha">
+          <button type="button" class="acceso-rapido" data-goto="ficha" data-account-open="account-ficha">
             <span class="ar-icon ar-icon-bordo">📋</span>
             <span class="ar-label">Mi Ficha Médica</span>
           </button>
@@ -345,9 +354,11 @@ body.emp-themed #appNormal .header-right button{min-height:44px!important}
 
       <!-- ============ TAB CUENTA / FICHA ============ -->
       <section class="tab-panel" id="tab-ficha" data-tab="ficha" role="tabpanel" aria-labelledby="nav-ficha" hidden>
-        <h1 class="panel-title">Mi Cuenta / Ficha <span class="tag-modulo">Módulo</span></h1>
+        <h1 class="panel-title">Mi cuenta</h1>
+        <p class="account-intro">Elegí la sección que querés consultar o actualizar.</p>
 
-        <div class="section-card">
+        <details class="account-group" id="account-plan"><summary>Mi plan EMP</summary><div class="account-content">
+<div class="section-card">
           <h2 class="section-title">Mi Plan EMP</h2>
           <div class="plan-info-row">
             <span class="pk">Plan actual</span>
@@ -356,9 +367,13 @@ body.emp-themed #appNormal .header-right button{min-height:44px!important}
           <button type="button" class="btn-secondary" id="btnRecategorizar">⬆ Solicitar cambio de plan</button>
         </div>
 
-        <div id="socioThemeSetting" class="socio-theme-setting" aria-label="Apariencia"><span class="socio-theme-label">Apariencia</span><button id="empGlobalTheme" class="emp-theme-switch" type="button">☀ Tema claro</button></div>
+        </div></details>
+        <details class="account-group" id="account-theme"><summary>Apariencia</summary><div class="account-content">
+<div id="socioThemeSetting" class="socio-theme-setting" aria-label="Apariencia"><span class="socio-theme-label">Apariencia</span><button id="empGlobalTheme" class="emp-theme-switch" type="button">☀ Tema claro</button></div>
 
-        <div class="section-card">
+        </div></details>
+        <details class="account-group" id="account-med"><summary>Mi medicación</summary><div class="account-content">
+<div class="section-card">
           <h2 class="section-title">Mi Medicación <span class="section-badge" id="medicacionCount">0</span></h2>
 
           <div class="medicacion-banner" id="medicacionBanner" hidden>
@@ -372,7 +387,9 @@ body.emp-themed #appNormal .header-right button{min-height:44px!important}
           <button type="button" class="btn-primary" id="btnAddMedicacion">+ Agregar medicación</button>
         </div>
 
-        <p class="privacy-note">Minimización de datos: solo pedimos lo indispensable para una urgencia.</p>
+        </div></details>
+        <details class="account-group" id="account-ficha"><summary>Datos personales y ficha médica</summary><div class="account-content">
+<p class="privacy-note">Minimización de datos: solo pedimos lo indispensable para una urgencia.</p>
         <form id="formFicha" class="ficha-form" novalidate>
           <label>Nombre completo<input type="text" name="nombre" id="fNombre" required maxlength="80" autocomplete="name" /></label>
           <label>DNI<input type="text" name="dni" id="fDni" required maxlength="12" inputmode="numeric" readonly /></label>
@@ -398,7 +415,9 @@ body.emp-themed #appNormal .header-right button{min-height:44px!important}
           <p class="form-msg" id="fichaMsg" role="status" aria-live="polite"></p>
         </form>
 
-        <section class="section-card" id="empUpdateCard" hidden>
+        </div></details>
+        <details class="account-group" id="account-devices"><summary>Dispositivos SOS y actualizaciones</summary><div class="account-content">
+<section class="section-card" id="empUpdateCard" hidden>
 <h2 class="section-title">Actualización de la aplicación</h2>
 <p id="empUpdateStatus" role="status" aria-live="polite">Consultar versión oficial.</p>
 <button type="button" class="btn-secondary" id="empCheckUpdate">Buscar actualizaciones</button>
@@ -417,15 +436,22 @@ body.emp-themed #appNormal .header-right button{min-height:44px!important}
           <button type="button" class="btn-secondary" data-stop>Detener supervisión</button>
           <p role="status" aria-live="polite"></p>
         </section>
-        <section id="empFamilyContacts" class="section-card" aria-label="Mi red familiar"></section>
+        </div></details>
+        <details class="account-group" id="account-family"><summary>Mi red familiar</summary><div class="account-content">
+<section id="empFamilyContacts" class="section-card" aria-label="Mi red familiar"></section>
 
-        <div class="section-card">
+        </div></details>
+        <details class="account-group" id="account-incidents"><summary>Mis incidentes</summary><div class="account-content">
+<div class="section-card">
           <h2 class="section-title">Mis Incidentes</h2>
           <div id="misIncidentes" class="mis-incidentes"></div>
         </div>
 
-        <div id="pagosContainer"></div>
-      </section>
+        </div></details>
+        <details class="account-group" id="account-payments"><summary>Pagos y facturación</summary><div class="account-content">
+<div id="pagosContainer"></div>
+</div></details>
+              </section>
 
     </main>
 
@@ -525,5 +551,17 @@ body.emp-themed #appNormal .header-right button{min-height:44px!important}
       }
     })();
   </script>
+<script>
+document.addEventListener('click',function(e){
+ var trigger=e.target.closest&&e.target.closest('[data-account-open]');
+ if(!trigger)return;
+ var group=document.getElementById(trigger.dataset.accountOpen);
+ if(group){group.open=true;requestAnimationFrame(function(){group.scrollIntoView({block:'start'});});}
+},true);
+document.addEventListener('invalid',function(e){
+ var group=e.target.closest&&e.target.closest('#tab-ficha details.account-group');
+ if(group)group.open=true;
+},true);
+</script>
 </body>
 </html>
