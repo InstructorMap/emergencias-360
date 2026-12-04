@@ -1304,6 +1304,11 @@
       const {data,error}=await state.supabase.from('emp_family_contacts').insert(record).select().single();
       if(error)throw new Error(error.message);return data;
     },
+    async setFamilyWifiPreference(id,enabled){
+      requireUser();initSupabase();
+      const {data,error}=await state.supabase.from('emp_family_contacts').update({aviso_tecnico_wifi:enabled===true,updated_at:new Date().toISOString()}).eq('id',id).eq('owner_user_id',state.user.id).eq('activo',true).select().single();
+      if(error)throw new Error(error.message);return data;
+    },
     async revokeFamilyContact(id){
       requireUser();initSupabase();
       const {data,error}=await state.supabase.from('emp_family_contacts').update({activo:false,estado_vinculacion:'REVOCADA',updated_at:new Date().toISOString()}).eq('id',id).eq('owner_user_id',state.user.id).select().single();
