@@ -104,14 +104,21 @@
     const {data,error}=await Store._getState().supabase.rpc('flic_central_pending');
     if(error)throw error;
     flicAlerts=(data||[]).map(e=>({id:'flic-sim:'+e.event_id,eventId:e.event_id,simulation:true,priority:'ROJO',status:'RECIBIDA_SERVIDOR',createdAt:e.received_at,socioName:e.socio_name,latitude:e.latitude,longitude:e.longitude}));
+    try{flicAlerts.push(...await refreshWifiAlerts());}catch(e){console.warn('[Central] WiFi SOS',e);}
+  }
+  async function refreshWifiAlerts(){
+    if(!Store.isStaff())return [];
+    const {data,error}=await Store._getState().supabase.rpc('iot_wifi_central_pending');
+    if(error)throw error;
+    return (data||[]).map(e=>({id:'wifi-sim:'+e.event_id,eventId:e.event_id,wifi:true,simulation:true,priority:'ROJO',status:'RECIBIDA_SERVIDOR',createdAt:e.received_at,socioName:e.socio_name,latitude:null,longitude:null}));
   }
   async function acknowledgeFlic(i){
-    const {data,error}=await Store._getState().supabase.rpc('flic_central_ack',{event_id:i.eventId});
+    const {data,error}=await Store._getState().supabase.rpc(i.wifi?'iot_wifi_central_ack':'flic_central_ack',{event_id:i.eventId});
     if(error||!data){toast('No se pudo confirmar la simulación; actualizá SOS.');return;}
     flicAlerts=flicAlerts.filter(e=>e.id!==i.id);emergencyAlert.active.delete(i.id);checkNewEmergencyAlerts();
   }
   function pendingAlerts(){return [...Store.getIncidents('ALL').filter(i=>i.status==='RECIBIDA_SERVIDOR'),...flicAlerts];}
-  function alertLabel(inc){if(inc.simulation)return 'SOS FLIC — SIMULACIÓN · '+inc.socioName+' · '+(inc.latitude==null?'GPS no recibido':inc.latitude+', '+inc.longitude)+' · '+new Date(inc.createdAt).toLocaleTimeString();return [inc.priority||'SIN TRIAGE',inc.baseId||'BASE SIN DEFINIR',inc.manualAddress||'Ubicación en incidente'].join(' · ');}
+  function alertLabel(inc){if(inc.simulation)return (inc.wifi?'SOS WIFI — SIMULACIÓN · ':'SOS FLIC — SIMULACIÓN · ')+inc.socioName+' · '+(inc.latitude==null?'GPS no recibido':inc.latitude+', '+inc.longitude)+' · '+new Date(inc.createdAt).toLocaleTimeString();return [inc.priority||'SIN TRIAGE',inc.baseId||'BASE SIN DEFINIR',inc.manualAddress||'Ubicación en incidente'].join(' · ');}
   window.E360SetAlarmVolume=function(v){window.E360AlarmVolume=Math.max(.5,Math.min(1,Number(v)||1));for(const p of [emergencyAlert.player,emergencyAlert.preview])if(p)p.volume=window.E360AlarmVolume;};
   function alarmUrl(){return 'assets/audio/'+EMP_ALARM_FILES[emergencyAlert.choice].file;}
   function stopEmergencyTone(){
@@ -158,7 +165,7 @@
     if(overlay.dataset.renderSignature===signature && overlay.childElementCount) return;
     overlay.dataset.renderSignature=signature;
     overlay.replaceChildren();
-    const title = el('h2', {textContent: items[0].simulation?'SOS FLIC — SIMULACIÓN':'🚨 NUEVA ALERTA DE EMERGENCIA'});
+    const title = el('h2', {textContent: items[0].simulation?(items[0].wifi?'SOS WIFI — SIMULACIÓN':'SOS FLIC — SIMULACIÓN'):'🚨 NUEVA ALERTA DE EMERGENCIA'});
     overlay.appendChild(title);
     overlay.appendChild(el('p',{textContent:items.length === 1 ? 'Requiere atención de Central' : items.length + ' alertas requieren atención'}));
     const inc = items[0];
