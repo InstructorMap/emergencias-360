@@ -70,6 +70,7 @@
 #callInterview output{display:block;margin-top:.5rem}
 </style>
 <link rel="stylesheet" href="css/login-theme.css?v=1">
+<link rel="stylesheet" href="css/central-workspace.css?v=1">
 </head>
 <body class="central-body">
 
@@ -128,13 +129,13 @@
     </header>
 
     <nav class="desk-nav" aria-label="Secciones de Central">
-      <a href="#deskQueue">Bandeja</a>
-      <a href="#deskDispatch">Despacho</a>
-      <a href="#deskMap">Mapa y flota</a>
-      <a href="#empCommsConsole">Radio</a>
-      <a href="#empServiceInbox" id="centralServicesShortcut">Solicitudes</a>
+      <a href="#deskQueue" data-desk-view="operations">Panel operativo</a>
+      <a href="#deskDispatch" data-desk-view="operations">Despacho</a>
+      <a href="#deskMap" data-desk-view="operations">Mapa y flota</a>
+      <a href="#empCommsConsole" data-desk-view="radio">Comunicaciones PTT</a>
+      <a href="#empServiceInbox" data-desk-view="services" id="centralServicesShortcut">Solicitudes</a>
       <button type="button" id="centralClinicalShortcut" aria-expanded="false" aria-controls="empHistoriesPanel">Historias</button>
-      <a href="#empHealthMonitor">Estado y recuperación</a>
+      <a href="#empWifiMonitor" data-desk-view="devices">Dispositivos SOS</a><a href="#empHealthMonitor" data-desk-view="health">Estado y recuperación</a>
     </nav>
     <div id="empServiceNewAlert" class="emp-service-new-alert" role="alert" hidden></div>
     <main id="deskMain">
@@ -314,5 +315,6 @@ if(new URLSearchParams(location.search).get('radioTest')==='1'){
 <script src="js/central-recovery.js?v=2"></script>
 <script src="js/central-sos-monitor.js?v=2"></script>
 <script src="js/central-wifi-monitor.js?v=1"></script>
+<script src="js/central-workspace.js?v=1"></script>
 </body>
 </html>
