@@ -49,7 +49,7 @@
       <h1>Ingresá a tu credencial</h1>
       <p class="login-sub">Usá tu DNI y la contraseña que te dio EMP.</p>
       <form id="loginForm" novalidate>
-        <label>DNI<input type="text" id="loginDni" inputmode="numeric" maxlength="12" required autocomplete="username" placeholder="Ej: 33656107" /></label>
+        <label>DNI<input type="text" id="loginDni" inputmode="numeric" maxlength="12" required autocomplete="username" placeholder="Ingresá tu DNI" /></label>
         <label>Contraseña<input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Tu contraseña" /></label>
         <button type="submit" class="btn-primary" id="loginBtn">Ingresar</button>
         <p class="login-msg" id="loginMsg" role="status" aria-live="polite"></p>
@@ -252,25 +252,25 @@
                 <path d="M2 40 h22 l5 -10 l7 18 l6 -14 l4 6 h94" stroke="#EA580C" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </div>
-            <span class="ct-plan" id="ctPlanLabel">PLAN PLATINO</span>
+            <span class="ct-plan" id="ctPlanLabel">—</span>
           </div>
-          <div class="ct-nombre" id="ctNombre">PATRI, MARCELO ALEJANDRO</div>
+          <div class="ct-nombre" id="ctNombre">—</div>
           <div class="ct-row-bottom">
             <div class="ct-col">
               <span class="ct-k">CUIL / DNI</span>
-              <span class="ct-v" id="ctCuilDni">20-33656107-9 / 33656107</span>
+              <span class="ct-v" id="ctCuilDni">—</span>
             </div>
             <div class="ct-col">
               <span class="ct-k">N° SOCIO</span>
-              <span class="ct-v" id="ctSocio">EMP-000001</span>
+              <span class="ct-v" id="ctSocio">—</span>
             </div>
             <div class="ct-col">
               <span class="ct-k">ORDEN</span>
-              <span class="ct-v" id="ctOrden">00</span>
+              <span class="ct-v" id="ctOrden">—</span>
             </div>
             <div class="ct-col">
               <span class="ct-k">SEDE</span>
-              <span class="ct-v" id="ctSede">DOLORES</span>
+              <span class="ct-v" id="ctSede">—</span>
             </div>
           </div>
         </div>
@@ -280,8 +280,8 @@
           <div class="qr-card-svg" id="qrSvgWrap"></div>
           <div class="codigo-seguridad-inline">
             <div class="cs-label">CÓDIGO DE SEGURIDAD</div>
-            <div class="cs-codigo" id="csCodigo">9 8 7</div>
-            <div class="cs-renueva-label">Renueva en <span id="csRenueva">3:00</span></div>
+            <div class="cs-codigo" id="csCodigo">—</div>
+            <div class="cs-renueva-label">Renueva en <span id="csRenueva">—</span></div>
           </div>
         </div>
 
@@ -318,7 +318,7 @@
           <h2 class="section-title">Mi Plan EMP</h2>
           <div class="plan-info-row">
             <span class="pk">Plan actual</span>
-            <span class="pv" id="currentPlanLabel">PLATINO</span>
+            <span class="pv" id="currentPlanLabel">—</span>
           </div>
           <button type="button" class="btn-secondary" id="btnRecategorizar">⬆ Solicitar cambio de plan</button>
         </div>
@@ -343,7 +343,7 @@
         <form id="formFicha" class="ficha-form" novalidate>
           <label>Nombre completo<input type="text" name="nombre" id="fNombre" required maxlength="80" autocomplete="name" /></label>
           <label>DNI<input type="text" name="dni" id="fDni" required maxlength="12" inputmode="numeric" readonly /></label>
-          <label>CUIL<input type="text" name="cuil" id="fCuil" maxlength="20" placeholder="20-33656107-9" /></label>
+          <label>CUIL<input type="text" name="cuil" id="fCuil" maxlength="20" placeholder="XX-XXXXXXXX-X" /></label>
           <label>Teléfono<input type="tel" name="telefono" id="fTelefono" required maxlength="20" inputmode="tel" /></label>
           <label>Grupo sanguíneo
             <select name="grupoSanguineo" id="fGrupo">
@@ -365,7 +365,13 @@
           <p class="form-msg" id="fichaMsg" role="status" aria-live="polite"></p>
         </form>
 
-        <section id="sosDeviceSetup" class="section-card" hidden>
+        <section class="section-card" id="empUpdateCard" hidden>
+<h2 class="section-title">Actualización de la aplicación</h2>
+<p id="empUpdateStatus" role="status" aria-live="polite">Consultar versión oficial.</p>
+<button type="button" class="btn-secondary" id="empCheckUpdate">Buscar actualizaciones</button>
+<a id="empDownloadUpdate" class="btn-primary" hidden target="_blank" rel="noopener noreferrer">Descargar actualización oficial</a>
+</section>
+<section id="sosDeviceSetup" data-pilot-only="true" class="section-card" hidden>
           <h2 class="section-title">Mis dispositivos SOS</h2>
           <p>Vinculación de prueba WiFi. No activa supervisión ni alertas reales.</p>
           <button type="button" class="btn-secondary" data-scan>Buscar pulsador WiFi</button>
@@ -416,7 +422,7 @@
   <script src="js/app-socio.js?v=20261125-sos-v2"></script>
   <script src="js/emp-triaje-socio.js?v=2"></script>
   <script src="js/emp-family-contacts.js?v=1"></script>
-  <script src="js/socio-sos-devices.js?v=1"></script>
+  <script src="js/socio-update.js?v=1"></script>
   <script src="js/healthcheck.js?v=20261120-socio-v4"></script>
 
   <!-- Respaldo de navegación: la vista cambia incluso si falla una rutina de render. -->
