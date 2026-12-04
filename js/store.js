@@ -645,6 +645,7 @@
     async listWifiMonitors(){const {data,error}=await state.supabase.rpc("wifi_monitor_staff");if(error)throw error;return data||[];},
     async registerWifiMonitor(hash){const {error}=await state.supabase.rpc("wifi_monitor_register",{p_hash:hash});if(error)throw error;},
     async revokeWifiMonitor(){const {error}=await state.supabase.rpc("wifi_monitor_revoke");if(error)throw error;},
+    async setFlicAssisted(enabled){const {data,error}=await state.supabase.rpc("flic_assisted_enable",{p_enabled:enabled});if(error||data!==true)throw error||new Error("Sin confirmación del servidor");return true;},
     async registerFlicMonitor(hash){const {data,error}=await state.supabase.rpc("flic_monitor_register",{p_hash:hash});if(error||data!==true)throw error||new Error("Sin confirmación");},
     async revokeFlicMonitor(){const {data,error}=await state.supabase.rpc("flic_monitor_revoke");if(error||data!==true)throw error||new Error("Sin confirmación");},
     async syncFlicEvent(event,owner) {
