@@ -32,6 +32,7 @@
 </style>
 <link rel="stylesheet" href="css/login-theme.css?v=1">
 <style>.emp-access-large button,.emp-access-large input,.emp-access-large select{min-height:48px;font-size:1.1rem}.emp-access-large :focus-visible{outline:3px solid currentColor;outline-offset:3px}.emp-access-large .nav-text{font-size:1rem}</style>
+<style>#sosDeviceSetup{min-width:0;overflow-wrap:anywhere}#sosDeviceSetup label{display:block;margin:12px 0}#sosDeviceSetup label input,#sosDeviceSetup label select{display:block;width:100%;max-width:100%;box-sizing:border-box;margin-top:5px}#sosDeviceSetup button{display:block;width:100%;max-width:100%;white-space:normal;margin:8px 0;line-height:1.3}#sosDeviceSetup h3{margin-top:24px}#sosDeviceSetup [role=status]{min-height:1.5em} .app-header{position:relative!important;top:auto!important} </style>
 </head>
 <body class="emp-themed">
 
@@ -374,14 +375,14 @@
 </section>
 <section id="sosDeviceSetup" data-pilot-only="true" class="section-card" hidden>
           <h2 class="section-title">Mis dispositivos SOS</h2>
-          <p>Vinculación de prueba WiFi. No activa supervisión ni alertas reales.</p>
+          <p>Conectá el celular y el pulsador a la misma red WiFi. La vinculación por sí sola no habilita alertas asistenciales.</p>
           <button type="button" class="btn-secondary" data-scan>Buscar pulsador WiFi</button>
           <label>Dispositivo<select><option value="">Seleccionar dispositivo</option></select></label>
           <label>IP local<input data-ip type="text" inputmode="decimal" autocomplete="off"></label>
           <label>Local Key<input data-key type="password" autocomplete="off"></label>
           <button type="button" class="btn-primary" data-verify>Vincular pulsador</button>
           <button type="button" class="btn-secondary" data-unlink>Desvincular pulsador</button>
-          <button type="button" class="btn-secondary" data-start>Iniciar supervisión de prueba</button>
+          <button type="button" class="btn-secondary" data-start>Iniciar supervisión WiFi</button>
           <button type="button" class="btn-secondary" data-stop>Detener supervisión</button>
           <p role="status" aria-live="polite"></p>
         </section>
@@ -427,7 +428,7 @@
   <script src="js/emp-triaje-socio.js?v=2"></script>
   <script src="js/emp-family-contacts.js?v=wifi-2"></script>
   <script src="js/socio-update.js?v=1"></script>
-  <script src="js/socio-sos-devices.js?v=flic-assist-13"></script>
+  <script src="js/socio-sos-devices.js?v=s4-fix1"></script>
   <script src="js/socio-accessibility.js?v=2"></script>
   <script src="js/healthcheck.js?v=20261120-socio-v4"></script>
 
