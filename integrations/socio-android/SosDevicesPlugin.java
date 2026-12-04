@@ -1,5 +1,6 @@
 package com.emp.emergencias;
 import com.getcapacitor.*;
+import io.flic.flic2libandroid.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.net.*;
 import java.io.*;
@@ -30,6 +31,41 @@ public class SosDevicesPlugin extends Plugin {
  }catch(Exception e){call.reject("No se pudo inicializar Flic 2");}
  });
  }
+ private boolean flicScanning=false;
+ private android.content.SharedPreferences flicBindings(){return getContext().getSharedPreferences("emp_flic_bindings",0);}
+ private Flic2Manager flicManager(){return Flic2Manager.initAndGetInstance(getContext().getApplicationContext(),new android.os.Handler(android.os.Looper.getMainLooper()));}
+ private void flicMain(PluginCall call,Runnable action){
+ new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{try{if(android.os.Build.VERSION.SDK_INT>=23&&getPermissionState(flicPermission())!=PermissionState.GRANTED){call.reject("Permiso Bluetooth requerido");return;}owner(call);action.run();}catch(Exception e){call.reject("Operación Bluetooth no disponible");}});
+ }
+ @PluginMethod public void pairFlic(PluginCall call){flicMain(call,()->{
+ final String id=call.getString("owner").toLowerCase(Locale.ROOT);
+ if(flicScanning||flicBindings().contains("owner")){call.reject("Ya existe una vinculación o búsqueda activa");return;}
+ Flic2Manager manager=flicManager();flicScanning=true;
+ try{manager.startScan(new Flic2ScanCallback(){
+ @Override public void onDiscoveredAlreadyPairedButton(Flic2Button b){}
+ @Override public void onDiscovered(String address){}
+ @Override public void onConnected(){}
+ @Override public void onAskToAcceptPairRequest(){JSObject e=new JSObject();e.put("message","Aceptá la solicitud de vinculación Android");notifyListeners("flicPairProgress",e);}
+ @Override public void onComplete(int result,int subCode,Flic2Button b){
+ flicScanning=false;
+ if(result!=Flic2ScanCallback.RESULT_SUCCESS||b==null){call.reject("Vinculación Flic fallida: "+result+"/"+subCode);return;}
+ if(!flicBindings().edit().putString("owner",id).putString("address",b.getBdAddr()).commit()){manager.forgetButton(b);call.reject("No se pudo guardar la vinculación");return;}
+ JSObject out=new JSObject();out.put("bound",true);out.put("name",b.getName());out.put("state",b.getConnectionState());call.resolve(out);
+ }
+ });}catch(Exception e){flicScanning=false;call.reject("No se pudo buscar Flic");}
+ });}
+ @PluginMethod public void flicStatus(PluginCall call){flicMain(call,()->{
+ String id=call.getString("owner").toLowerCase(Locale.ROOT);JSObject out=new JSObject();
+ boolean own=id.equals(flicBindings().getString("owner",""));Flic2Button b=own?flicManager().getButtonByBdAddr(flicBindings().getString("address","")):null;
+ out.put("bound",b!=null);out.put("reserved",flicBindings().contains("owner")&&!own);
+ if(b!=null){out.put("name",b.getName());out.put("state",b.getConnectionState());}call.resolve(out);
+ });}
+ @PluginMethod public void unlinkFlic(PluginCall call){flicMain(call,()->{
+ String id=call.getString("owner").toLowerCase(Locale.ROOT);
+ if(flicScanning||!id.equals(flicBindings().getString("owner",""))){call.reject("Vinculación no pertenece a esta cuenta");return;}
+ Flic2Manager m=flicManager();Flic2Button b=m.getButtonByBdAddr(flicBindings().getString("address",""));if(b!=null){b.disconnectOrAbortPendingConnection();m.forgetButton(b);}
+ if(!flicBindings().edit().clear().commit()){call.reject("No se pudo eliminar la vinculación");return;}call.resolve();
+ });}
  private final java.util.concurrent.ExecutorService worker=java.util.concurrent.Executors.newSingleThreadExecutor();
  @PluginMethod public void discover(PluginCall call){
  worker.execute(()->{JSArray result=new JSArray();Set<String> seen=new HashSet<>();
