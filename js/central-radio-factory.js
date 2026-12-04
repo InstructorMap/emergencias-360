@@ -18,6 +18,15 @@
   let currentRole = null;
   let signalChannel = null;
   let remoteAudio = null, remoteSpeaking=false, recordingStartedAt=0;
+  let txId=null,rxId=null,rxTimer=null;
+  function watchReceipt(id){
+    clearInterval(rxTimer);const channel=signalChannel,incident=currentIncidentId,peer=pc;
+    if(!id||!peer)return;
+    const send=async kind=>{if(channel!==signalChannel)return false;const result=await channel.send({type:'broadcast',event:'ptt_receipt',payload:{id,kind,from:currentRole}});return result==='ok'||result?.ok===true;};
+    global.E360RadioReceipts?.in(id,incident,send);
+    let busy=false;
+    rxTimer=setInterval(async()=>{if(busy)return;if(peer!==pc||rxId!==id){clearInterval(rxTimer);return;}busy=true;try{const stats=await peer.getStats();let received=false;stats.forEach(x=>{if(x.type==='inbound-rtp'&&(x.kind==='audio'||x.mediaType==='audio')&&x.packetsReceived>0)received=true;});if(received&&await send('technical')){clearInterval(rxTimer);global.E360RadioReceipts?.technical(id);}}catch{}finally{busy=false;}},200);
+  }
   let sessionGeneration = 0;
   let pressGeneration = 0;
   function muteMicrophone() {
@@ -91,7 +100,9 @@
           }
         }
       })
-      .on('broadcast', { event: 'ptt_start' }, () => {
+      .on('broadcast', { event: 'ptt_receipt' }, ({payload})=>{if(payload.from!==currentRole&&['technical','human'].includes(payload.kind))global.E360RadioReceipts?.ack(payload.id,payload.kind);})
+      .on('broadcast', { event: 'ptt_start' }, ({payload}) => {
+        rxId=payload.id||null;watchReceipt(rxId);
         global.E360RadioSound?.play('incoming');
         remoteSpeaking=true;
         if (remoteAudio) {
@@ -285,7 +296,8 @@
         await startRecording();
         if (press !== pressGeneration) return;
         if (signalChannel) {
-          const result=await signalChannel.send({ type: 'broadcast', event: 'ptt_start', payload: {} });
+          txId=crypto.randomUUID();global.E360RadioReceipts?.out(txId,currentIncidentId);
+          const result=await signalChannel.send({ type: 'broadcast', event: 'ptt_start', payload: {id:txId,from:currentRole} });
           if(result!=='ok'&&result?.ok!==true)throw Error('Inicio de transmisión no confirmado por servidor');
         }
       } catch (e) {
@@ -351,6 +363,7 @@
     },
 
     destroy() {
+      clearInterval(rxTimer);rxId=null;txId=null;
       ++sessionGeneration;
       ++pressGeneration;
       muteMicrophone();
