@@ -70,6 +70,24 @@ jobs:
             npx cap add android
           fi
 
+      - name: Integrate native Socio SOS device manager
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import shutil
+          root=Path('android/app/src/main/java/com/emp/emergencias')
+          activity=root/'MainActivity.java'
+          assert activity.is_file(), 'Missing generated Socio MainActivity'
+          for name in ['TuyaProtocol.java','SosDevicesPlugin.java']:
+              shutil.copyfile(Path('integrations/socio-android')/name,root/name)
+          s=activity.read_text()
+          if 'registerPlugin(SosDevicesPlugin.class)' not in s:
+              import re
+              s,n=re.subn(r'(class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)',r'\1\n    @Override public void onCreate(android.os.Bundle state) {\n        registerPlugin(SosDevicesPlugin.class);\n        super.onCreate(state);\n    }',s,count=1)
+              assert n==1, 'Unexpected MainActivity layout'
+              activity.write_text(s)
+          PY
+
       - name: Verify GOOGLE_SERVICES_JSON secret
         env:
           GOOGLE_SERVICES_JSON_CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON }}
