@@ -1864,7 +1864,7 @@
   function renderRadioChannels(){
     const panel=$('#detailContainer');if(!panel)return;
     let bar=$('#empRadioChannels');
-    if(!bar){bar=el('div',{id:'empRadioChannels',className:'emp-radio-channels'});panel.before(bar);}
+    if(!bar){bar=el('div',{id:'empRadioChannels',className:'emp-radio-channels emp-global-radio'});document.body.appendChild(bar);}
     const channels=Store.getIncidents('ALL').filter(i=>i.assignedUnitId&&['EN_CAMINO','EN_ESCENA'].includes(i.status));
     const sig=JSON.stringify([channels.map(i=>[i.id,i.assignedUnitId,i.status]),radioTargetId,ui.pttIncidentId,ui.pttConnected]);
     if(bar.dataset.signature===sig)return;
