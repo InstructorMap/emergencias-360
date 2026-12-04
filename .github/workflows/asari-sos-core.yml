@@ -1,0 +1,15 @@
+name: ASARI SOS Firmware Core
+on:
+  push:
+    paths:
+      - 'firmware/asari-sos/**'
+      - '.github/workflows/asari-sos-core.yml'
+  workflow_dispatch:
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -Wall -Wextra -Werror firmware/asari-sos/tests/core_test.cpp -o /tmp/asari-core-test
+      - run: /tmp/asari-core-test
+      - run: python -c "import json; p=json.load(open('firmware/asari-sos/profiles.json')); assert len(p['profiles'])==8; assert all(not x['flash_allowed'] for x in p['profiles'])"
