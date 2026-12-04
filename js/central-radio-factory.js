@@ -65,18 +65,6 @@
       }
     });
 
-    await new Promise((resolve, reject) => {
-      signalChannel.subscribe((status, err) => {
-        if (status === 'SUBSCRIBED') {
-          resolve();
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          lastSignalingError = 'subscribe: ' + status + ' — ' + (err ? err.message : 'sin detalle');
-          reject(new Error('Canal de señalización falló: ' + status + ' — ' + (err ? err.message : 'sin detalle')));
-        }
-      });
-    });
-
-    if (generation !== sessionGeneration) throw new Error('Canal interrumpido');
     signalChannel
       .on('broadcast', { event: 'ptt_offer' }, async ({ payload }) => {
         if (payload.from === currentRole) return;
@@ -104,6 +92,7 @@
         }
       })
       .on('broadcast', { event: 'ptt_start' }, () => {
+        global.E360RadioSound?.play('incoming');
         remoteSpeaking=true;
         if (remoteAudio) {
           try {
@@ -115,9 +104,23 @@
         }
       })
       .on('broadcast', { event: 'ptt_stop' }, () => {
+        global.E360RadioSound?.play('end');
         remoteSpeaking=false;
         if (remoteAudio) { global.E360LiveArbiter?.release(currentIncidentId); try { remoteAudio.muted = true; } catch (_) {} }
       });
+    await new Promise((resolve, reject) => {
+      signalChannel.subscribe((status, err) => {
+        if (status === 'SUBSCRIBED') {
+          resolve();
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          lastSignalingError = 'subscribe: ' + status + ' — ' + (err ? err.message : 'sin detalle');
+          reject(new Error('Canal de señalización falló: ' + status + ' — ' + (err ? err.message : 'sin detalle')));
+        }
+      });
+    });
+
+    if (generation !== sessionGeneration) throw new Error('Canal interrumpido');
+
   }
 
   async function createPeerConnection(supabase) {
@@ -266,6 +269,7 @@
       await initSignaling(supabase, incidentId, role);
       if (generation !== sessionGeneration) return false;
       isInitialized = true;
+      global.E360RadioSound?.play('ready');
       return true;
     },
 
@@ -281,12 +285,14 @@
         await startRecording();
         if (press !== pressGeneration) return;
         if (signalChannel) {
-          signalChannel.send({ type: 'broadcast', event: 'ptt_start', payload: {} });
+          const result=await signalChannel.send({ type: 'broadcast', event: 'ptt_start', payload: {} });
+          if(result!=='ok'&&result?.ok!==true)throw Error('Inicio de transmisión no confirmado por servidor');
         }
       } catch (e) {
         if (press !== pressGeneration) return;
         muteMicrophone();
         isPressing = false;
+        global.E360RadioSound?.play('error');
         lastSignalingError = 'startTalking: ' + e.message;
         console.error('[ptt] startTalking falló:', e);
         throw e;
@@ -301,6 +307,7 @@
       if (signalChannel) signalChannel.send({ type: 'broadcast', event: 'ptt_stop', payload: {} });
       const closingPeer = pc;
       const path = await stopRecordingAndUpload(supabase);
+      global.E360RadioSound?.play(path?'saved':'error');
       closingPeer?.close();
       if (pc === closingPeer) pc = null;
       return path;
