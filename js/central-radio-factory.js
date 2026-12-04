@@ -17,7 +17,7 @@
   let currentIncidentId = null;
   let currentRole = null;
   let signalChannel = null;
-  let remoteAudio = null, remoteSpeaking=false;
+  let remoteAudio = null, remoteSpeaking=false, recordingStartedAt=0;
   let sessionGeneration = 0;
   let pressGeneration = 0;
   function muteMicrophone() {
@@ -183,7 +183,7 @@
       payload: { sdp: pc.localDescription.toJSON(), from: currentRole }
     });
 
-    if (sendResult && sendResult.ok === false) {
+    if (sendResult !== 'ok' && sendResult?.ok !== true) {
       throw new Error('El servidor Realtime rechazó la oferta SDP. ¿Política RLS?');
     }
   }
@@ -216,31 +216,32 @@
       mediaRecorder = new MediaRecorder(localStream, { mimeType: mime });
     } catch (e) { return; }
     mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
-    mediaRecorder.start();
+    mediaRecorder.start(); recordingStartedAt=performance.now();
   }
 
   async function stopRecordingAndUpload(supabase) {
     if (!mediaRecorder || mediaRecorder.state === 'inactive') return null;
     return new Promise((resolve) => {
       const incidentId = currentIncidentId;
+      const duration=Math.max(1,Math.round((performance.now()-recordingStartedAt)/1000));
       mediaRecorder.onstop = async () => {
         if (recordedChunks.length === 0) { resolve(null); return; }
         const blob = new Blob(recordedChunks, { type: 'audio/webm' });
-        const fileName = 'audio/' + incidentId + '/ptt_' + Date.now() + '.webm';
+        const fileName = 'audio/' + incidentId + '/ptt_' + crypto.randomUUID() + '.webm';
         try {
+          const {data:userData,error:authError}=await supabase.auth.getUser();if(authError||!userData?.user?.id)throw Error('Identidad no confirmada');
           const { data, error } = await supabase.storage
             .from('incident-media')
             .upload(fileName, blob, { contentType: 'audio/webm', upsert: false });
           if (error) throw error;
-          const { data: userData } = await supabase.auth.getUser();
-          await supabase.from('incident_media').insert({
+          const {error:insertError}=await supabase.from('incident_media').insert({
             incident_id: incidentId, type: 'audio',
             storage_path: data.path,
-            uploaded_by: userData?.user?.email || 'desconocido',
-            duration_seconds: Math.max(1, Math.round(blob.size / 16000))
+            uploaded_by: userData.user.email || userData.user.id,
+            duration_seconds: duration
           });
-          resolve(data.path);
-        } catch (e) { resolve(null); }
+          if(insertError)throw insertError;resolve(data.path);
+        } catch (e) { lastSignalingError='Grabación no confirmada: '+e.message;global.dispatchEvent(new Event('e360-radio-error'));resolve(null); }
       };
       try { mediaRecorder.stop(); } catch (_) { resolve(null); }
     });
@@ -269,7 +270,7 @@
     },
 
     async startTalking(supabase) {
-      if (!isInitialized || isPressing) return;
+      if (!isInitialized || isPressing || remoteSpeaking) throw Error('Canal ocupado o no disponible');
       if (navigator.onLine === false || !localStream) throw new Error('Radio sin conexión');
       const press = ++pressGeneration;
       isPressing = true;
@@ -310,7 +311,7 @@
 
     debug() {
       return {
-        initialized: isInitialized,
+        initialized: isInitialized, remoteSpeaking,
         pressing: isPressing,
         incidentId: currentIncidentId,
         role: currentRole,
