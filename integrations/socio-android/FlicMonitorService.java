@@ -9,6 +9,8 @@ public final class FlicMonitorService extends Service {
  private Flic2ButtonListener listener;
  private SQLiteDatabase journal;
  private String owner;
+ private volatile boolean connected;
+ private java.util.concurrent.ScheduledExecutorService sync;
  private static final int ID=36022;
  private void status(String message){
  Intent open=getPackageManager().getLaunchIntentForPackage(getPackageName());
@@ -29,8 +31,8 @@ public final class FlicMonitorService extends Service {
  journal=openOrCreateDatabase("emp-flic-events.db",MODE_PRIVATE,null);
  journal.execSQL("CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, owner TEXT NOT NULL, detected_at INTEGER NOT NULL, queued INTEGER NOT NULL)");
  listener=new Flic2ButtonListener(){
- @Override public void onReady(Flic2Button b,long timestamp){status("Conectado");}
- @Override public void onDisconnect(Flic2Button b){status("Desconectado — reconectando");}
+ @Override public void onReady(Flic2Button b,long timestamp){connected=true;status("Conectado");}
+ @Override public void onDisconnect(Flic2Button b){connected=false;status("Desconectado — reconectando");}
  @Override public void onButtonUpOrDown(Flic2Button b,boolean wasQueued,boolean lastQueued,long timestamp,boolean isUp,boolean isDown){
  if(!isDown||journal==null||!owner.equals(prefs.getString("owner","")))return;
  try{String key=owner+":"+b.getBdAddr()+":"+b.getPressCount()+":"+timestamp;
@@ -40,10 +42,11 @@ public final class FlicMonitorService extends Service {
  }catch(Exception e){status("Error al registrar pulsación");}
  }
  };
+ sync=java.util.concurrent.Executors.newSingleThreadScheduledExecutor();sync.scheduleWithFixedDelay(()->{try{FlicNativeSync.drain(this,owner,connected);}catch(Exception ignored){}},0,5,java.util.concurrent.TimeUnit.SECONDS);
  button.addListener(listener);button.connect();status("Conectando pulsador");
  }catch(Exception e){stopSelf();}
  return START_NOT_STICKY;
  }
- @Override public void onDestroy(){if(button!=null){if(listener!=null)button.removeListener(listener);button.disconnectOrAbortPendingConnection();}if(journal!=null)journal.close();stopForeground(true);super.onDestroy();}
+ @Override public void onDestroy(){connected=false;if(sync!=null)sync.shutdownNow();if(button!=null){if(listener!=null)button.removeListener(listener);button.disconnectOrAbortPendingConnection();}if(journal!=null)journal.close();stopForeground(true);super.onDestroy();}
  @Override public IBinder onBind(Intent i){return null;}
 }
