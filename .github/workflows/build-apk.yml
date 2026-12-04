@@ -102,6 +102,34 @@ jobs:
           tree.write(manifest,encoding='utf-8',xml_declaration=True)
           PY
 
+      - name: Integrate pinned Flic 2 SDK
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          root=Path('android/build.gradle')
+          s=root.read_text()
+          if 'https://jitpack.io' not in s:
+              import re
+              s,n=re.subn(r'(allprojects\s*\{\s*repositories\s*\{)',r"\1\n        maven { url 'https://jitpack.io'; content { includeGroup 'com.github.50ButtonsEach' } }",s,count=1)
+              assert n==1, 'Missing allprojects repositories'
+              root.write_text(s)
+          app=Path('android/app/build.gradle')
+          s=app.read_text()
+          dep="implementation 'com.github.50ButtonsEach:flic2lib-android:2.1.1'"
+          if dep not in s: app.write_text(s+'\n dependencies { '+dep+' }\n')
+          ns='http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android',ns)
+          attr=lambda k:'{'+ns+'}'+k
+          manifest=Path('android/app/src/main/AndroidManifest.xml')
+          tree=ET.parse(manifest); m=tree.getroot()
+          for perm,extra in [('BLUETOOTH',{'maxSdkVersion':'30'}),('BLUETOOTH_ADMIN',{'maxSdkVersion':'30'}),('BLUETOOTH_SCAN',{'usesPermissionFlags':'neverForLocation'}),('BLUETOOTH_CONNECT',{}),('ACCESS_FINE_LOCATION',{})]:
+              name='android.permission.'+perm
+              if not any(x.get(attr('name'))==name for x in m.findall('uses-permission')):
+                  ET.SubElement(m,'uses-permission',{attr('name'):name,**{attr(k):v for k,v in extra.items()}})
+          tree.write(manifest,encoding='utf-8',xml_declaration=True)
+          PY
+
       - name: Verify GOOGLE_SERVICES_JSON secret
         env:
           GOOGLE_SERVICES_JSON_CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON }}
