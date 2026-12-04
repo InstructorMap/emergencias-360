@@ -79,12 +79,12 @@ jobs:
           root=Path('android/app/src/main/java/com/emp/emergencias')
           activity=root/'MainActivity.java'
           assert activity.is_file(), 'Missing generated Socio MainActivity'
-          for name in ['TuyaProtocol.java','SosDevicesPlugin.java','SosMonitorService.java','SosEventQueue.java','SosNativeSync.java','SosBootReceiver.java','FlicMonitorService.java','FlicNativeSync.java']:
+          for name in ['TuyaProtocol.java','SosDevicesPlugin.java','SosMonitorService.java','SosEventQueue.java','SosNativeSync.java','SosBootReceiver.java','FlicMonitorService.java','FlicNativeSync.java','SocioAccessibilityPlugin.java']:
               shutil.copyfile(Path('integrations/socio-android')/name,root/name)
           s=activity.read_text()
           if 'registerPlugin(SosDevicesPlugin.class)' not in s:
               import re
-              s,n=re.subn(r'(class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)',r'\1\n    @Override public void onCreate(android.os.Bundle state) {\n        registerPlugin(SosDevicesPlugin.class);\n        super.onCreate(state);\n    }',s,count=1)
+              s,n=re.subn(r'(class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)',r'\1\n    @Override public void onCreate(android.os.Bundle state) {\n        registerPlugin(SosDevicesPlugin.class);\n        registerPlugin(SocioAccessibilityPlugin.class);\n        super.onCreate(state);\n    }',s,count=1)
               assert n==1, 'Unexpected MainActivity layout'
               activity.write_text(s)
           import xml.etree.ElementTree as ET
