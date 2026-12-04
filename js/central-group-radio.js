@@ -1,51 +1,25 @@
 (function(){
 'use strict';
-const Store=window.E360Store;
-let sessions=[],stream=null,busy=false,held=false,starting=null,stopping=false;
+const Store=window.E360Store, sessions=new Map(), selected=new Set();
+let stream=null,enabled=false,working=false,tx=null,volume=1,epoch=0;
 const active=()=>Store.getIncidents('ALL').filter(i=>i.assignedUnitId&&['EN_CAMINO','EN_ESCENA'].includes(i.status));
-const selected=new Set();
-window.E360SetGroupVolume=v=>sessions.forEach(s=>s.radio.setReceiveVolume?.(v));
-function cleanup(){sessions.forEach(s=>s.radio.destroy());sessions=[];if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;}
-function mount(){
- const host=document.getElementById('empGroupRadio');if(!host||host.hidden)return;
- const mode=host.querySelector('select'),list=host.querySelector('.group-targets'),status=host.querySelector('output'),talk=host.querySelector('.group-talk');
- function refresh(){
+const sb=()=>Store._getState().supabase;
+let host,dock,status,list,mode,talk;
+function say(t){status.textContent=t;}
+function remove(id){const x=sessions.get(id);if(x){x.radio.destroy();sessions.delete(id);}}
+function stopAll(){enabled=false;epoch++;for(const id of sessions.keys())remove(id);stream?.getTracks().forEach(t=>t.stop());stream=null;}
+window.E360SetGroupVolume=v=>{volume=v;for(const x of sessions.values())x.radio.setReceiveVolume(v);};
+function button(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;return b;}
+function bind(b,targets){b.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();b.setPointerCapture(e.pointerId);start(targets());});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,stop);}
+function draw(){
  const rows=active(),sig=JSON.stringify(rows.map(i=>[i.id,i.assignedUnitId]));
- if(list.dataset.sig===sig)return;list.dataset.sig=sig;list.replaceChildren();
- rows.forEach(i=>{const l=document.createElement('label'),b=document.createElement('input');b.type='checkbox';b.checked=selected.has(i.id);b.onchange=()=>b.checked?selected.add(i.id):selected.delete(i.id);l.append(b,document.createTextNode(' '+i.assignedUnitId+' · '+i.id));list.append(l);});
- }
- function targets(){return active().filter(i=>mode.value==='all'||selected.has(i.id));}
- async function stop(){
- held=false;if(stopping)return;stopping=true;
- try{if(starting)await starting;const sb=Store._getState().supabase;await Promise.allSettled(sessions.map(s=>s.radio.stopTalking(sb)));status.textContent='Transmisión finalizada; recepción no confirmada.';}
- finally{cleanup();busy=false;window.E360GroupRadioBusy=false;stopping=false;mode.disabled=false;talk.textContent='Mantener para transmitir';}
- }
- async function start(e){
- e.preventDefault();if(busy||e.button!==0)return;
- if(window.E360PTT?.isReady()||window.E360IndividualRadioConnecting){status.textContent='Desconectá primero el PTT individual.';return;}
- const rows=targets();if(!rows.length){status.textContent='Seleccioná móviles operativos.';return;}
- window.E360PauseAudioQueue?.();busy=true;window.E360GroupRadioBusy=true;held=true;mode.disabled=true;talk.setPointerCapture(e.pointerId);
- status.textContent='Preparando '+rows.length+' canales…';
- starting=(async()=>{try{
- stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
- if(!held)return;
- const sb=Store._getState().supabase;
- const results=await Promise.allSettled(rows.map(async i=>{const radio=window.E360CreateRadio(stream);sessions.push({radio,id:i.id});if(!await radio.init(sb,i.id,'central'))throw Error('Canal no disponible');}));
- if(results.some(r=>r.status==='rejected'))throw Error('No se pudieron preparar todos los canales');
- if(!held)return;
- const sent=await Promise.allSettled(sessions.map(s=>s.radio.startTalking(sb)));
- status.textContent=sent.filter(r=>r.status==='fulfilled').length+'/'+rows.length+' transmisiones iniciadas; recepción no confirmada.';
- }catch(err){status.textContent=err.message;held=false;cleanup();}})();
- await starting;starting=null;if(!held&&!stopping){cleanup();busy=false;window.E360GroupRadioBusy=false;mode.disabled=false;}
- }
- talk.addEventListener('pointerdown',start);['pointerup','pointercancel','lostpointercapture'].forEach(t=>talk.addEventListener(t,()=>{if(busy)stop();}));
- window.addEventListener('offline',()=>{
-   held=false;
-   for(const session of sessions)session.radio.destroy();
-   if(busy)stop();
- });
- window.addEventListener('blur',()=>{if(busy)stop();});window.addEventListener('beforeunload',cleanup);
- refresh();setInterval(refresh,3000);
+ if(list.dataset.sig!==sig){list.dataset.sig=sig;list.replaceChildren();for(const i of rows){const l=document.createElement('label'),b=document.createElement('input');b.type='checkbox';b.checked=selected.has(i.id);b.onchange=()=>b.checked?selected.add(i.id):selected.delete(i.id);l.append(b,document.createTextNode(' '+i.assignedUnitId+' · '+i.id));list.append(l);}}
+ for(const i of rows){let card=[...dock.querySelectorAll('[data-radio-id]')].find(n=>n.dataset.radioId===i.id);if(!card){card=document.createElement('div');card.dataset.radioId=i.id;const b=button('Mantener para hablar',null);bind(b,()=>[i.id]);card.append(document.createElement('strong'),document.createElement('span'),b);dock.append(card);}const x=sessions.get(i.id),d=x?.radio.debug();card.children[0].textContent=i.assignedUnitId+' · '+i.id;card.children[1].textContent=d?.remoteSpeaking?'Recibiendo':d?.pressing?'Transmitiendo':d?.channelState==='joined'?'Canal abierto':enabled?'Conectando / sin enlace':'Radio desactivada';card.children[2].disabled=!enabled||!d?.initialized||d.channelState!=='joined'||d.remoteSpeaking||!!tx&&!tx.ids.includes(i.id);}
+ for(const card of dock.querySelectorAll('[data-radio-id]'))if(!rows.some(i=>i.id===card.dataset.radioId))card.remove();
 }
+async function sync(){if(!enabled||working||tx)return;working=true;const e=epoch;try{const rows=active();for(const id of sessions.keys())if(!rows.some(i=>i.id===id)||sessions.get(id).radio.debug().channelState!=='joined')remove(id);for(const i of rows){if(!enabled||e!==epoch)break;if(sessions.has(i.id))continue;const radio=window.E360CreateRadio(stream);sessions.set(i.id,{radio});try{if(!await radio.init(sb(),i.id,'central')||e!==epoch)throw Error('Canal no disponible');radio.setReceiveVolume(volume);}catch(err){radio.destroy();if(sessions.get(i.id)?.radio===radio)sessions.delete(i.id);say('Canal '+i.assignedUnitId+' sin enlace; reintentando');}}}finally{working=false;draw();}}
+async function start(ids){if(!enabled||tx||working||!navigator.onLine)return;const radios=ids.map(id=>sessions.get(id)?.radio);if(!ids.length||radios.some(r=>!r?.isReady()||r.debug().remoteSpeaking||r.debug().channelState!=='joined')){say('Uno o más canales no disponibles');return;}window.E360PauseAudioQueue?.();const t={ids,radios,held:true};tx=t;window.E360GroupRadioBusy=true;t.start=Promise.allSettled(radios.map(r=>r.startTalking(sb())));const result=await t.start;if(tx===t&&t.held)say(result.filter(r=>r.status==='fulfilled').length+'/'+ids.length+' transmisiones iniciadas; recepción no confirmada');draw();}
+async function stop(){const t=tx;if(!t||!t.held)return;t.held=false;try{const results=await Promise.allSettled(t.radios.map(r=>r.stopTalking(sb())));await t.start;const late=await Promise.allSettled(t.radios.map(r=>r.isActive()?r.stopTalking(sb()):null));const saved=results.filter(r=>r.status==='fulfilled'&&r.value).length+late.filter(r=>r.status==='fulfilled'&&r.value).length;say(saved+'/'+t.ids.length+' grabaciones confirmadas; recepción no confirmada');}finally{if(tx===t)tx=null;window.E360GroupRadioBusy=false;draw();}}
+function mount(){host=document.getElementById('empGroupRadio');if(!host)return;host.hidden=false;status=host.querySelector('output');list=host.querySelector('.group-targets');mode=host.querySelector('select');talk=host.querySelector('.group-talk');host.querySelector('strong').textContent='PTT grupal / general';dock=document.getElementById('empRadioChannels');dock.classList.add('emp-global-radio');document.body.append(dock);dock.replaceChildren();const toggle=button('Activar radio multicanal',async()=>{if(enabled){await stop();stopAll();toggle.textContent='Activar radio multicanal';draw();return;}if(window.E360PTT?.isReady()){say('Desconectá el canal anterior');return;}if(document.getElementById('centralApp')?.hidden||!Store.getUser())return;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});enabled=true;toggle.textContent='Desactivar radio multicanal';await sync();}catch(e){say(e.message);stopAll();}});dock.append(toggle);bind(talk,()=>active().filter(i=>mode.value==='all'||selected.has(i.id)).map(i=>i.id));setInterval(()=>{if(document.getElementById('centralApp')?.hidden||!Store.getUser()){if(enabled)stopAll();return;}draw();sync();},3000);setInterval(draw,500);window.addEventListener('blur',stop);window.addEventListener('offline',async()=>{await stop();for(const id of sessions.keys())remove(id);say('Sin conexión');});window.addEventListener('beforeunload',stopAll);draw();}
 document.addEventListener('DOMContentLoaded',mount);
 })();
