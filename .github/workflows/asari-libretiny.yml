@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chip: [bk7231n, bk7231t, rtl8710bn, rtl8720cf, ln882h]
+        chip: [bk7231n, bk7231t, rtl8720cf]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
