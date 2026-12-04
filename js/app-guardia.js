@@ -84,7 +84,7 @@
   const SPEED_ALERT_COOLDOWN_MS = 120000;
 
   const ui = {
-    baseId: 'DOLORES',
+    baseId: null,
     unitId: null,
     crewId: null,
     crewName: '',
@@ -102,15 +102,15 @@
   };
 
   function saveUI() {
-    try { localStorage.setItem(UI_KEY, JSON.stringify({ baseId: ui.baseId, unitId: ui.unitId, crewName: ui.crewName })); } catch (_) {}
+    try { localStorage.setItem(UI_KEY+':'+Store.getUser()?.id, JSON.stringify({ baseId: ui.baseId, unitId: ui.unitId })); } catch (_) {}
   }
   function loadUI() {
     try {
-      const raw = localStorage.getItem(UI_KEY); if (!raw) return;
+      const raw = localStorage.getItem(UI_KEY+':'+Store.getUser()?.id); if (!raw) return;
       const p = JSON.parse(raw);
       if (p.baseId) ui.baseId = p.baseId;
       if (p.unitId) ui.unitId = p.unitId;
-      if (p.crewName) ui.crewName = p.crewName;
+
     } catch (_) {}
   }
 
@@ -305,14 +305,15 @@
     const sel = $('#guardiaUnitSelector');
     if (!sel) return;
     sel.innerHTML = '';
-    const units = Store.getFleet(ui.baseId);
+    const units = ui.baseId ? Store.getFleet(ui.baseId) : [];
     if (!units.length) { sel.appendChild(el('option', { value: '', textContent: '— Sin móviles —' })); ui.unitId = null; return; }
+    sel.appendChild(el('option',{value:'',textContent:'— Seleccionar móvil —'}));
     units.forEach(u => {
       const opt = el('option', { value: u.id, textContent: u.unit + ' · ' + u.tipoUnidad });
       if (u.id === ui.unitId) opt.selected = true;
       sel.appendChild(opt);
     });
-    if (!units.some(u => u.id === ui.unitId)) { ui.unitId = units[0].id; sel.value = ui.unitId; }
+    if (!units.some(u => u.id === ui.unitId)) { ui.unitId = null; sel.value = ''; }
   }
 
   async function loadGuardiaAssignment() {
@@ -323,8 +324,8 @@
       const { data, error } = await sb.from('profiles').select('base_id,guardia_unit_id,guardia_role,on_duty').eq('id', ui.crewId).single();
       if (error) throw error;
       ui.onDuty = !!data.on_duty;
-      if (data.base_id) ui.baseId = data.base_id;
-      if (data.guardia_unit_id) ui.unitId = data.guardia_unit_id;
+      ui.baseId = data.base_id || null;
+      ui.unitId = data.guardia_unit_id || null;
       const role = $('#guardiaRoleSelector');
       if (role) role.value = data.guardia_role || '';
       const base = $('#guardiaBaseSelector');
@@ -364,7 +365,7 @@
   async function saveGuardiaAssignment(end) {
     const btn=$(end?'#btnEndGuardia':'#btnConfirmGuardia');
     const role=$('#guardiaRoleSelector');
-    if(!end&&(!ui.unitId||!role?.value)){toast('Seleccioná móvil y función');return;}
+    if(!end&&(!ui.baseId||!ui.unitId||!Store.getFleet(ui.baseId).some(u=>u.id===ui.unitId)||!role?.value)){toast('Seleccioná móvil y función');return;}
     const sb=Store._getState()?.supabase;
     if(!sb||!ui.crewId){toast('Sesión no disponible');return;}
     if(btn)btn.disabled=true;
@@ -404,6 +405,7 @@
     if (unitSel && ui.unitId) unitSel.value = ui.unitId;
 
     if (baseSel) baseSel.addEventListener('change', () => {
+      if(ui.onDuty){baseSel.value=ui.baseId||'';toast('Finalizá la guardia antes de cambiar la sede');return;}
       ui.baseId = baseSel.value;
       ui.unitId = null;
       populateUnitSelector();
@@ -413,6 +415,7 @@
       render();
     });
     if (unitSel) unitSel.addEventListener('change', () => {
+      if(ui.onDuty){unitSel.value=ui.unitId||'';toast('Finalizá la guardia antes de cambiar el móvil');return;}
       ui.unitId = unitSel.value;
       saveUI();
       stopWatch();
