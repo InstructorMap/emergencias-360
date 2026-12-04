@@ -1,0 +1,14 @@
+name: ASARI persistent queue
+on:
+  push:
+    paths:
+      - 'firmware/asari-sos/include/persistent_queue.hpp'
+      - 'firmware/asari-sos/tests/queue_test.cpp'
+      - '.github/workflows/asari-queue.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -Wall -Wextra -Werror firmware/asari-sos/tests/queue_test.cpp -o /tmp/queue-test && /tmp/queue-test
