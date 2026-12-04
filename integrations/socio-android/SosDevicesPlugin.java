@@ -6,8 +6,30 @@ import java.io.*;
 import java.util.*;
 import javax.crypto.*;
 import javax.crypto.spec.*;
-@CapacitorPlugin(name="SosDevices")
+@CapacitorPlugin(name="SosDevices", permissions={
+ @com.getcapacitor.annotation.Permission(alias="flicNearby",strings={"android.permission.BLUETOOTH_SCAN","android.permission.BLUETOOTH_CONNECT"}),
+ @com.getcapacitor.annotation.Permission(alias="flicLegacy",strings={"android.permission.ACCESS_FINE_LOCATION"})
+})
 public class SosDevicesPlugin extends Plugin {
+ private String flicPermission(){return android.os.Build.VERSION.SDK_INT>=31?"flicNearby":"flicLegacy";}
+ @PluginMethod public void prepareFlic(PluginCall call){
+ if(android.os.Build.VERSION.SDK_INT>=23 && getPermissionState(flicPermission())!=PermissionState.GRANTED){
+ requestPermissionForAlias(flicPermission(),call,"flicPermissionResult");return;
+ }
+ initFlic(call);
+ }
+ @com.getcapacitor.annotation.PermissionCallback private void flicPermissionResult(PluginCall call){
+ if(getPermissionState(flicPermission())!=PermissionState.GRANTED){call.reject("Permiso Bluetooth denegado");return;}
+ initFlic(call);
+ }
+ private void initFlic(PluginCall call){
+ new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
+ try{
+ io.flic.flic2libandroid.Flic2Manager.initAndGetInstance(getContext().getApplicationContext(),new android.os.Handler(android.os.Looper.getMainLooper()));
+ JSObject result=new JSObject();result.put("ready",true);result.put("sdk","2.1.1");call.resolve(result);
+ }catch(Exception e){call.reject("No se pudo inicializar Flic 2");}
+ });
+ }
  private final java.util.concurrent.ExecutorService worker=java.util.concurrent.Executors.newSingleThreadExecutor();
  @PluginMethod public void discover(PluginCall call){
  worker.execute(()->{JSArray result=new JSArray();Set<String> seen=new HashSet<>();
