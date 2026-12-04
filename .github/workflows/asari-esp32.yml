@@ -1,0 +1,14 @@
+name: ASARI ESP32 transport
+on:
+  push:
+    paths:
+      - 'firmware/asari-sos/adapters/esp32/**'
+      - '.github/workflows/asari-esp32.yml'
+  workflow_dispatch:
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install platformio
+      - run: pio run -d firmware/asari-sos/adapters/esp32
