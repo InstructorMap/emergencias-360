@@ -1,0 +1,14 @@
+name: ASARI split runtime
+on:
+  push:
+    paths:
+      - 'firmware/asari-sos/include/split_runtime.hpp'
+      - 'firmware/asari-sos/tests/split_test.cpp'
+      - '.github/workflows/asari-split.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -pthread -Wall -Wextra -Werror firmware/asari-sos/tests/split_test.cpp -o /tmp/split-test && timeout 15 /tmp/split-test
