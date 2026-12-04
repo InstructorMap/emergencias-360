@@ -79,7 +79,7 @@ jobs:
           root=Path('android/app/src/main/java/com/emp/emergencias')
           activity=root/'MainActivity.java'
           assert activity.is_file(), 'Missing generated Socio MainActivity'
-          for name in ['TuyaProtocol.java','SosDevicesPlugin.java']:
+          for name in ['TuyaProtocol.java','SosDevicesPlugin.java','SosMonitorService.java']:
               shutil.copyfile(Path('integrations/socio-android')/name,root/name)
           s=activity.read_text()
           if 'registerPlugin(SosDevicesPlugin.class)' not in s:
@@ -87,6 +87,16 @@ jobs:
               s,n=re.subn(r'(class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)',r'\1\n    @Override public void onCreate(android.os.Bundle state) {\n        registerPlugin(SosDevicesPlugin.class);\n        super.onCreate(state);\n    }',s,count=1)
               assert n==1, 'Unexpected MainActivity layout'
               activity.write_text(s)
+          import xml.etree.ElementTree as ET
+          manifest=Path('android/app/src/main/AndroidManifest.xml')
+          ns='http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android',ns)
+          tree=ET.parse(manifest); m=tree.getroot(); a=m.find('application'); attr=lambda k:'{'+ns+'}'+k
+          for perm in ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_CONNECTED_DEVICE','CHANGE_NETWORK_STATE']:
+              name='android.permission.'+perm
+              if not any(x.get(attr('name'))==name for x in m.findall('uses-permission')): ET.SubElement(m,'uses-permission',{attr('name'):name})
+          if not any(x.get(attr('name'))=='.SosMonitorService' for x in a.findall('service')): ET.SubElement(a,'service',{attr('name'):'.SosMonitorService',attr('exported'):'false',attr('foregroundServiceType'):'connectedDevice'})
+          tree.write(manifest,encoding='utf-8',xml_declaration=True)
           PY
 
       - name: Verify GOOGLE_SERVICES_JSON secret
