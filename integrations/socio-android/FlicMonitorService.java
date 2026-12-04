@@ -10,6 +10,7 @@ public final class FlicMonitorService extends Service {
  private SQLiteDatabase journal;
  private String owner;
  private volatile boolean connected;
+ private long readyDeviceTime=-1,readyWallTime;
  private java.util.concurrent.ScheduledExecutorService sync;
  private static final int ID=36022;
  private void status(String message){
@@ -31,12 +32,12 @@ public final class FlicMonitorService extends Service {
  journal=openOrCreateDatabase("emp-flic-events.db",MODE_PRIVATE,null);
  journal.execSQL("CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, owner TEXT NOT NULL, detected_at INTEGER NOT NULL, queued INTEGER NOT NULL)");
  listener=new Flic2ButtonListener(){
- @Override public void onReady(Flic2Button b,long timestamp){connected=true;status("Conectado");}
+ @Override public void onReady(Flic2Button b,long timestamp){readyDeviceTime=timestamp;readyWallTime=System.currentTimeMillis();connected=true;status("Conectado");}
  @Override public void onDisconnect(Flic2Button b){connected=false;status("Desconectado — reconectando");}
  @Override public void onButtonUpOrDown(Flic2Button b,boolean wasQueued,boolean lastQueued,long timestamp,boolean isUp,boolean isDown){
  if(!isDown||journal==null||!owner.equals(prefs.getString("owner","")))return;
  try{String key=owner+":"+b.getBdAddr()+":"+b.getPressCount()+":"+timestamp;
- ContentValues v=new ContentValues();v.put("id",java.util.UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());v.put("owner",owner);v.put("detected_at",System.currentTimeMillis());v.put("queued",wasQueued?1:0);
+ ContentValues v=new ContentValues();v.put("id",java.util.UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());v.put("owner",owner);long detected=wasQueued?(readyDeviceTime>=0?Math.min(System.currentTimeMillis(),readyWallTime+timestamp-readyDeviceTime):0):System.currentTimeMillis();v.put("detected_at",Math.max(0,detected));v.put("queued",wasQueued?1:0);
  journal.insertWithOnConflict("events",null,v,SQLiteDatabase.CONFLICT_IGNORE);
  status("Pulsación registrada localmente");
  }catch(Exception e){status("Error al registrar pulsación");}
