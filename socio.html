@@ -73,6 +73,40 @@ body.emp-themed #tab-ficha .account-content{padding:0 12px 12px;min-width:0}
 body.emp-themed #tab-ficha .account-content .section-card{margin:8px 0!important}
 body.emp-themed #tab-ficha .account-content input:not([type=checkbox]),body.emp-themed #tab-ficha .account-content select,body.emp-themed #tab-ficha .account-content textarea{max-width:100%;box-sizing:border-box}
 </style>
+<style id="empSocioVisualV4">
+/* Entrega 4: sistema visual local al socio; no cambia estados ni lógica. */
+body.emp-themed #appNormal .app-main :is(.section-card,.qr-card,.grupo-familiar-section,.gps-panel,.incident-panel,.account-group,#empTriaje,.aviso-comercial,.plan-benefits-hint){
+ background:var(--e-surface)!important;color:var(--e-text)!important;border:1px solid var(--e-border)!important;border-radius:16px!important;box-sizing:border-box;min-width:0;overflow-wrap:anywhere;
+}
+body.emp-themed #appNormal .app-main :is(.section-card,.qr-card,.grupo-familiar-section,.gps-panel,.incident-panel,#empTriaje){padding:16px!important;margin:12px 0!important}
+body.emp-themed #appNormal .app-main :is(.panel-title,.credencial-title,.section-title,.gf-title,.qr-card-title,.incident-title){color:var(--e-text)!important;line-height:1.35;overflow-wrap:anywhere}
+body.emp-themed #appNormal .app-main :is(.section-hint,.privacy-note,.empty-msg,.eta-disclaimer,.aviso-dni){color:var(--e-muted)!important;line-height:1.55}
+body.emp-themed #appNormal .app-main :is(.ficha-form,#empTriaje,#empFamilyContacts,#sosDeviceSetup,.manual-fallback) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){
+ background:var(--e-input)!important;color:var(--e-text)!important;border:1px solid var(--e-border)!important;border-radius:10px!important;min-height:48px;max-width:100%;width:100%;box-sizing:border-box;font:inherit;
+}
+body.emp-themed #appNormal .app-main :is(.ficha-form,#empTriaje,#empFamilyContacts,#sosDeviceSetup,.manual-fallback) :is(label,legend){color:var(--e-text)!important;line-height:1.45}
+body.emp-themed #appNormal .app-main :is(.btn-primary,.btn-secondary,.btn-filter,.btn-share){min-height:48px;box-sizing:border-box;border-radius:12px!important;white-space:normal;overflow-wrap:anywhere;font-weight:700}
+body.emp-themed #appNormal .app-main .btn-primary{background:#0b3c78!important;color:#fff!important;border:1px solid #0b3c78!important}
+body.emp-themed #appNormal .app-main :is(.btn-secondary,.btn-filter:not(.active),.btn-share){background:var(--e-raised)!important;color:var(--e-text)!important;border:1px solid var(--e-border)!important}
+body.emp-themed #appNormal .app-main .btn-filter.active{background:#0b3c78!important;color:#fff!important;border:1px solid #0b3c78!important}
+body.emp-themed #appNormal .app-main :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--e-accent);outline-offset:3px}
+body.emp-themed #tab-credencial .credencial-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+body.emp-themed #tab-credencial .credencial-tarjeta{border-radius:18px!important;max-width:100%;box-sizing:border-box}
+body.emp-themed #tab-credencial .ct-row-bottom{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body.emp-themed #tab-credencial :is(.ct-v,.ct-nombre){overflow-wrap:anywhere}
+body.emp-themed #tab-credencial .qr-card-svg{background:#fff!important;padding:12px;border-radius:10px;max-width:100%;box-sizing:border-box}
+body.emp-themed #tab-credencial .qr-card-svg :is(svg,canvas,img){max-width:100%;height:auto}
+body.emp-themed #tab-beneficios .filtro-localidad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body.emp-themed #tab-beneficios .benefits-list{padding:0;display:grid;gap:10px;list-style:none}
+body.emp-themed #tab-beneficios .benefits-list>li{background:var(--e-surface);color:var(--e-text);border:1px solid var(--e-border);border-radius:14px;padding:14px;overflow-wrap:anywhere}
+body.emp-themed #empTriaje :is(#tr-form,#tr-traslado){gap:12px}
+body.emp-themed #empTriaje .tr-types button{min-width:0;overflow-wrap:anywhere}
+body.emp-themed #appNormal .app-main :is(.medicacion-list,.dosis-hoy){min-width:0;overflow-wrap:anywhere}
+body.emp-themed :is(dialog,.modal-card,.modal-content){max-width:calc(100vw - 24px);box-sizing:border-box;overflow-wrap:anywhere}
+body.emp-themed dialog{background:var(--e-surface);color:var(--e-text);border:1px solid var(--e-border);border-radius:16px}
+body.emp-themed dialog::backdrop{background:#08152699}
+@media(max-width:360px){body.emp-themed #appNormal .app-main :is(.section-card,.qr-card,#empTriaje){padding:12px!important}body.emp-themed #empTriaje .tr-types{grid-template-columns:1fr}}
+</style>
 </head>
 <body class="emp-themed">
 
