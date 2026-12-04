@@ -14,7 +14,7 @@ function mount(){
  const urgent=i.priority==='ROJO'||!i.priority,limit=urgent?30:60,level=seconds===null?'unknown':seconds>=limit*2?'bad':seconds>=limit?'warn':'ok';if(level==='bad'){critical++;if(Store.isAdmin()&&!alerted.has(id)){alerted.add(id);window.E360SupervisorSOS?.(id);}}
  let n=nodes.get(id);
  if(!n){const row=document.createElement('div'),label=document.createElement('strong'),clock=document.createElement('span'),btn=document.createElement('button');btn.type='button';btn.textContent='Abrir para reconocer';btn.onclick=()=>window.E360OpenPendingSOS?.(i.id);row.append(label,clock,btn);n={row,label,clock};nodes.set(id,n);}
- n.row.dataset.level=level;n.label.textContent=id+' · '+(i.priority||'SIN TRIAGE');
+ n.row.dataset.level=level;n.label.textContent=(id.startsWith('flic-')?'SOS Bluetooth · Ubicación actual no confirmada · ':'')+id+' · '+(i.priority||'SIN TRIAGE');
  n.clock.textContent=(seconds===null?'Hora no disponible':seconds+' s sin reconocimiento')+' · '+(level==='bad'?'ESCALAR A RESPONSABLE':level==='warn'?'ATENCIÓN DEMORADA':'Pendiente de operador');
  if(list.children[index]!==n.row)list.insertBefore(n.row,list.children[index]||null);
  });
