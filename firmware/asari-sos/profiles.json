@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "chip": "BK7231N",
+      "module": "CB2S/CB3S",
+      "framework": "LibreTiny",
+      "status": "candidate",
+      "gpio": null,
+      "flash": null,
+      "adapter": "pending",
+      "flash_allowed": false
+    },
+    {
+      "chip": "BK7231T",
+      "module": "WB2S/WB3S",
+      "framework": "LibreTiny",
+      "status": "candidate",
+      "gpio": null,
+      "flash": null,
+      "adapter": "pending",
+      "flash_allowed": false
+    },
+    {
+      "chip": "ESP8266",
+      "module": "TYWE3S",
+      "framework": "Arduino ESP8266",
+      "status": "candidate",
+      "gpio": null,
+      "flash": null,
+      "adapter": "pending",
+      "flash_allowed": false
+    },
+    {
+      "chip": "ESP8285",
+      "module": "TYWE2S",
+      "framework": "Arduino ESP8266",
+      "status": "candidate",
+      "gpio": null,
+      "flash": null,
+      "adapter": "pending",
+      "flash_allowed": false
+    },
+    {
+      "chip": "ESP32",
+      "module": "board-specific",
+      "framework": "ESP-IDF",
+      "status": "candidate",
+      "gpio": null,
+      "flash": null,
+      "adapter": "pending",
+      "flash_allowed": false
+    },
+    {
+      "chip": "RTL8710BN",
+      "module": "WR series",
+      "framework": "LibreTiny",
+      "status": "candidate",
+      "gpio": null,
+      "flash": null,
+      "adapter": "pending",
+      "flash_allowed": false
+    },
+    {
+      "chip": "RTL8720CF",
+      "module": "WBR series",
+      "framework": "LibreTiny",
+      "status": "candidate",
+      "gpio": null,
+      "flash": null,
+      "adapter": "pending",
+      "flash_allowed": false
+    },
+    {
+      "chip": "LN882H",
+      "module": "board-specific",
+      "framework": "OpenBeken",
+      "status": "candidate",
+      "gpio": null,
+      "flash": null,
+      "adapter": "pending",
+      "flash_allowed": false
+    }
+  ]
+}
