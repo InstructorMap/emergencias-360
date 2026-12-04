@@ -1164,7 +1164,7 @@
   function getActiveFamilyMember() {
     const profile = Store.getActiveProfile();
     if (!profile) return null;
-    const family = Array.isArray(profile.familyGroup) && profile.familyGroup.length ? profile.familyGroup : [{ id: 'self', nombre: profile.nombre, dni: profile.dni, cuil: profile.cuil, orden: profile.orden || '00', filial: profile.filial || profile.baseId }];
+    const family = Array.isArray(profile.familyGroup) && profile.familyGroup.length ? profile.familyGroup : [{ id: 'self', nombre: profile.nombre, dni: profile.dni, cuil: profile.cuil, orden: profile.orden || '—', filial: profile.filial || profile.baseId }];
     if (activeFamilyIndex >= family.length) activeFamilyIndex = 0;
     return family[activeFamilyIndex];
   }
@@ -1189,7 +1189,7 @@
     }
     if ($('#ctSocio')) $('#ctSocio').textContent = profile.socioNumber || '—';
     if ($('#ctOrden')) $('#ctOrden').textContent = (member && member.orden) || profile.orden || '00';
-    if ($('#ctSede')) $('#ctSede').textContent = ((member && member.filial) || profile.filial || profile.baseId || 'DOLORES').toUpperCase();
+    if ($('#ctSede')) $('#ctSede').textContent = ((member && member.filial) || profile.filial || profile.baseId || '—').toUpperCase();
 
     const qrWrap = $('#qrSvgWrap');
     if (qrWrap) {
