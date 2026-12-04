@@ -73,16 +73,21 @@ public class SosDevicesPlugin extends Plugin {
  try(android.database.sqlite.SQLiteDatabase db=android.database.sqlite.SQLiteDatabase.openDatabase(getContext().getDatabasePath("emp-flic-events.db").getPath(),null,android.database.sqlite.SQLiteDatabase.OPEN_READWRITE)){db.delete("events","owner=? AND id=?",new String[]{id,event});}call.resolve();
  }catch(Exception e){call.reject("No se pudo confirmar el evento Bluetooth");}
  });}
+ @PluginMethod public void prepareFlicMonitor(PluginCall call){worker.execute(()->{try{
+ String id=owner(call);if(!id.equals(flicBindings().getString("owner","")))throw new IOException();
+ byte[] random=new byte[32];new java.security.SecureRandom().nextBytes(random);String token=hex(random);Arrays.fill(random,(byte)0);
+ FlicNativeSync.save(getContext(),id,token,call.getString("apiKey",""));JSObject out=new JSObject();out.put("hash",hex(java.security.MessageDigest.getInstance("SHA-256").digest(token.getBytes("UTF-8"))));call.resolve(out);
+ }catch(Exception e){call.reject("No se pudo preparar credencial Bluetooth");}});}
  @PluginMethod public void startFlicMonitor(PluginCall call){flicMain(call,()->{
  String id=call.getString("owner").toLowerCase(Locale.ROOT);
  if(!id.equals(flicBindings().getString("owner",""))||flicManager().getButtonByBdAddr(flicBindings().getString("address",""))==null){call.reject("Vinculá el pulsador primero");return;}
- getContext().startForegroundService(new android.content.Intent(getContext(),FlicMonitorService.class).putExtra("owner",id));call.resolve();
+ FlicNativeSync.enable(getContext(),id);getContext().startForegroundService(new android.content.Intent(getContext(),FlicMonitorService.class).putExtra("owner",id));call.resolve();
  });}
- @PluginMethod public void stopFlicMonitor(PluginCall call){getContext().stopService(new android.content.Intent(getContext(),FlicMonitorService.class));call.resolve();}
+ @PluginMethod public void stopFlicMonitor(PluginCall call){FlicNativeSync.disable(getContext());getContext().stopService(new android.content.Intent(getContext(),FlicMonitorService.class));call.resolve();}
  @PluginMethod public void unlinkFlic(PluginCall call){flicMain(call,()->{
  String id=call.getString("owner").toLowerCase(Locale.ROOT);
  if(flicScanning||!id.equals(flicBindings().getString("owner",""))){call.reject("Vinculación no pertenece a esta cuenta");return;}
- getContext().stopService(new android.content.Intent(getContext(),FlicMonitorService.class));
+ FlicNativeSync.disable(getContext());getContext().stopService(new android.content.Intent(getContext(),FlicMonitorService.class));
  Flic2Manager m=flicManager();Flic2Button b=m.getButtonByBdAddr(flicBindings().getString("address",""));if(b!=null){b.disconnectOrAbortPendingConnection();m.forgetButton(b);}
  if(!flicBindings().edit().clear().commit()){call.reject("No se pudo eliminar la vinculación");return;}call.resolve();
  });}
