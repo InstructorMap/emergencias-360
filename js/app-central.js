@@ -1352,6 +1352,7 @@
   window.addEventListener('online',recoverRadio);
   setInterval(recoverRadio,3000);
   function renderFloatingPTT(incident) {
+    if(window.E360PersistentRadio)return;
     if(radioConnecting || radioTalking)return;
     incident=Store.getIncidentById(ui.pttIncidentId || radioTargetId || '') || null;
     let existing = document.getElementById('cvPttFloating');
@@ -1862,6 +1863,7 @@
   }
 
   function renderRadioChannels(){
+    if(window.E360PersistentRadio)return;
     const panel=$('#detailContainer');if(!panel)return;
     let bar=$('#empRadioChannels');
     if(!bar){bar=el('div',{id:'empRadioChannels',className:'emp-radio-channels emp-global-radio'});document.body.appendChild(bar);}
