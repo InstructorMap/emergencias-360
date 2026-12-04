@@ -26,6 +26,7 @@ public class SosDevicesPlugin extends Plugin {
  private void initFlic(PluginCall call){
  new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
  try{
+ android.bluetooth.BluetoothManager bm=getContext().getSystemService(android.bluetooth.BluetoothManager.class);if(bm==null||bm.getAdapter()==null||!bm.getAdapter().isEnabled()){call.reject("Activá Bluetooth en Android antes de continuar.");return;}
  io.flic.flic2libandroid.Flic2Manager.initAndGetInstance(getContext().getApplicationContext(),new android.os.Handler(android.os.Looper.getMainLooper()));
  JSObject result=new JSObject();result.put("ready",true);result.put("sdk","2.1.1");call.resolve(result);
  }catch(Exception e){call.reject("No se pudo inicializar Flic 2");}
@@ -48,7 +49,7 @@ public class SosDevicesPlugin extends Plugin {
  @Override public void onAskToAcceptPairRequest(){JSObject e=new JSObject();e.put("message","Aceptá la solicitud de vinculación Android");notifyListeners("flicPairProgress",e);}
  @Override public void onComplete(int result,int subCode,Flic2Button b){
  flicScanning=false;
- if(result!=Flic2ScanCallback.RESULT_SUCCESS||b==null){call.reject("Vinculación Flic fallida: "+result+"/"+subCode);return;}
+ if(result!=Flic2ScanCallback.RESULT_SUCCESS||b==null){String message;switch(result){case 2:message="Bluetooth apagado. Activá Bluetooth en Android y reintentá.";break;case 4:message="No se encontró Flic 2. Mantené presionado el pulsador al menos 6 segundos.";break;case 5:message="Flic 2 conectado a otro dispositivo o aplicación. Desconectalo antes de vincular.";break;case 8:message="Aceptá la solicitud de vinculación de Android.";break;default:message="Vinculación Bluetooth fallida ("+result+"/"+subCode+").";}call.reject(message);return;}
  if(!flicBindings().edit().putString("owner",id).putString("address",b.getBdAddr()).commit()){manager.forgetButton(b);call.reject("No se pudo guardar la vinculación");return;}
  JSObject out=new JSObject();out.put("bound",true);out.put("name",b.getName());out.put("state",b.getConnectionState());call.resolve(out);
  }
