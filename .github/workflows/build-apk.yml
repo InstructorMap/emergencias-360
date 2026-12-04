@@ -79,7 +79,7 @@ jobs:
           root=Path('android/app/src/main/java/com/emp/emergencias')
           activity=root/'MainActivity.java'
           assert activity.is_file(), 'Missing generated Socio MainActivity'
-          for name in ['TuyaProtocol.java','SosDevicesPlugin.java','SosMonitorService.java','SosEventQueue.java','SosNativeSync.java','SosBootReceiver.java']:
+          for name in ['TuyaProtocol.java','SosDevicesPlugin.java','SosMonitorService.java','SosEventQueue.java','SosNativeSync.java','SosBootReceiver.java','FlicMonitorService.java']:
               shutil.copyfile(Path('integrations/socio-android')/name,root/name)
           s=activity.read_text()
           if 'registerPlugin(SosDevicesPlugin.class)' not in s:
@@ -96,6 +96,7 @@ jobs:
               name='android.permission.'+perm
               if not any(x.get(attr('name'))==name for x in m.findall('uses-permission')): ET.SubElement(m,'uses-permission',{attr('name'):name})
           if not any(x.get(attr('name'))=='.SosMonitorService' for x in a.findall('service')): ET.SubElement(a,'service',{attr('name'):'.SosMonitorService',attr('exported'):'false',attr('foregroundServiceType'):'connectedDevice'})
+          if not any(x.get(attr('name'))=='.FlicMonitorService' for x in a.findall('service')): ET.SubElement(a,'service',{attr('name'):'.FlicMonitorService',attr('exported'):'false',attr('foregroundServiceType'):'connectedDevice'})
           if not any(x.get(attr('name'))=='.SosBootReceiver' for x in a.findall('receiver')):
               receiver=ET.SubElement(a,'receiver',{attr('name'):'.SosBootReceiver',attr('exported'):'false'})
               ET.SubElement(ET.SubElement(receiver,'intent-filter'),'action',{attr('name'):'android.intent.action.BOOT_COMPLETED'})
