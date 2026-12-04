@@ -35,12 +35,15 @@ public class SosDevicesPlugin extends Plugin {
  android.util.AtomicFile file=new android.util.AtomicFile(vault());FileOutputStream out=file.startWrite();try{out.write(iv.length);out.write(iv);out.write(enc);file.finishWrite(out);}catch(Exception e){file.failWrite(out);throw e;}
  }finally{Arrays.fill(plain,(byte)0);}
  }
- private byte[] readBinding(String owner)throws Exception{
- byte[] data=new android.util.AtomicFile(vault()).readFully();if(data.length<30||data.length>128||data[0]!=12)throw new IOException("Invalid vault");
- Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.DECRYPT_MODE,vaultKey(false),new GCMParameterSpec(128,data,1,12));c.updateAAD(("emp.sos.binding.v1:"+owner).getBytes("UTF-8"));return c.doFinal(data,13,data.length-13);
+ static byte[] readVault(android.content.Context context,String owner)throws Exception{
+ byte[] data=new android.util.AtomicFile(new File(context.getNoBackupFilesDir(),"sos-device.v1")).readFully();if(data.length<30||data.length>128||data[0]!=12)throw new IOException("Invalid vault");
+ Cipher c=Cipher.getInstance("AES/GCM/NoPadding");java.security.KeyStore ks=java.security.KeyStore.getInstance("AndroidKeyStore");ks.load(null);c.init(Cipher.DECRYPT_MODE,(javax.crypto.SecretKey)ks.getKey(ALIAS,null),new GCMParameterSpec(128,data,1,12));c.updateAAD(("emp.sos.binding.v1:"+owner).getBytes("UTF-8"));return c.doFinal(data,13,data.length-13);
  }
+ private byte[] readBinding(String owner)throws Exception{return readVault(getContext(),owner);}
+ @PluginMethod public void startMonitor(PluginCall call){worker.execute(()->{byte[] p=null;try{String id=owner(call);p=readBinding(id);android.content.Intent i=new android.content.Intent(getContext(),SosMonitorService.class).putExtra("owner",id);getContext().startForegroundService(i);call.resolve();}catch(Exception e){call.reject("No se pudo iniciar la supervisión");}finally{if(p!=null)Arrays.fill(p,(byte)0);}});}
+ @PluginMethod public void stopMonitor(PluginCall call){getContext().stopService(new android.content.Intent(getContext(),SosMonitorService.class));call.resolve();}
  @PluginMethod public void bindingStatus(PluginCall call){worker.execute(()->{JSObject out=new JSObject();byte[] plain=null;try{if(!vault().exists()){out.put("bound",false);}else{plain=readBinding(owner(call));int n=plain[0]&255;if(n<7||n>15||plain.length!=1+n+16)throw new IOException();out.put("bound",true);out.put("ip",new String(plain,1,n,"UTF-8"));}out.put("monitoring",false);call.resolve(out);}catch(Exception e){call.reject("Vinculación no recuperable; desvinculá y volvé a vincular");}finally{if(plain!=null)Arrays.fill(plain,(byte)0);}});}
- @PluginMethod public void unlink(PluginCall call){worker.execute(()->{try{if(vault().exists()){byte[] p=readBinding(owner(call));Arrays.fill(p,(byte)0);}store().deleteEntry(ALIAS);new android.util.AtomicFile(vault()).delete();JSObject out=new JSObject();out.put("bound",false);call.resolve(out);}catch(Exception e){call.reject("No se pudo eliminar la vinculación");}});}
+ @PluginMethod public void unlink(PluginCall call){worker.execute(()->{try{if(vault().exists()){byte[] p=readBinding(owner(call));Arrays.fill(p,(byte)0);}getContext().stopService(new android.content.Intent(getContext(),SosMonitorService.class));store().deleteEntry(ALIAS);new android.util.AtomicFile(vault()).delete();JSObject out=new JSObject();out.put("bound",false);call.resolve(out);}catch(Exception e){call.reject("No se pudo eliminar la vinculación");}});}
  @PluginMethod public void verify(PluginCall call){authenticate(call,false);}
  @PluginMethod public void bind(PluginCall call){authenticate(call,true);}
  private String owner(PluginCall call)throws IOException{String id=call.getString("owner","");if(!id.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"))throw new IOException("Missing account");return id.toLowerCase(java.util.Locale.ROOT);}
