@@ -46,6 +46,7 @@ jobs:
       - name: Prepare www directory
         run: |
           mkdir -p www
+          printf '{"tag":"v1.1.%s"}\n' "$GITHUB_RUN_NUMBER" > www/emp-build.json
           cp index.html www/institucional.html
           sed 's/href="index\.html"/href="institucional.html"/g' socio.html > www/socio.html
           cat > www/index.html <<'HTML'
@@ -252,6 +253,7 @@ jobs:
           (cd android && ./gradlew assembleRelease)
           APK=$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)
           test -n "$APK"
+          unzip -p "$APK" assets/public/emp-build.json | cmp - www/emp-build.json
           unzip -p "$APK" assets/public/index.html | cmp - www/index.html
           unzip -p "$APK" assets/public/socio.html | cmp - www/socio.html
           grep -Fq 'id="btnSOSInicio"' www/socio.html
