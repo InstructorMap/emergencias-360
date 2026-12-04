@@ -60,6 +60,19 @@ public class SosDevicesPlugin extends Plugin {
  out.put("bound",b!=null);out.put("reserved",flicBindings().contains("owner")&&!own);
  if(b!=null){out.put("name",b.getName());out.put("state",b.getConnectionState());}call.resolve(out);
  });}
+ @PluginMethod public void pendingFlicEvents(PluginCall call){worker.execute(()->{
+ try{String id=owner(call);JSArray rows=new JSArray();java.io.File file=getContext().getDatabasePath("emp-flic-events.db");
+ if(file.exists())try(android.database.sqlite.SQLiteDatabase db=android.database.sqlite.SQLiteDatabase.openDatabase(file.getPath(),null,android.database.sqlite.SQLiteDatabase.OPEN_READONLY);android.database.Cursor c=db.rawQuery("SELECT id,detected_at,queued FROM events WHERE owner=? ORDER BY detected_at LIMIT 100",new String[]{id})){
+ while(c.moveToNext()){JSObject row=new JSObject();row.put("event_id",c.getString(0));row.put("detected_at",c.getLong(1));row.put("queued",c.getInt(2)!=0);rows.put(row);}
+ }
+ JSObject out=new JSObject();out.put("events",rows);call.resolve(out);
+ }catch(Exception e){call.reject("No se pudo leer el registro Bluetooth");}
+ });}
+ @PluginMethod public void acknowledgeFlicEvent(PluginCall call){worker.execute(()->{
+ try{String id=owner(call);String event=java.util.UUID.fromString(call.getString("event_id","")).toString();
+ try(android.database.sqlite.SQLiteDatabase db=android.database.sqlite.SQLiteDatabase.openDatabase(getContext().getDatabasePath("emp-flic-events.db").getPath(),null,android.database.sqlite.SQLiteDatabase.OPEN_READWRITE)){db.delete("events","owner=? AND id=?",new String[]{id,event});}call.resolve();
+ }catch(Exception e){call.reject("No se pudo confirmar el evento Bluetooth");}
+ });}
  @PluginMethod public void startFlicMonitor(PluginCall call){flicMain(call,()->{
  String id=call.getString("owner").toLowerCase(Locale.ROOT);
  if(!id.equals(flicBindings().getString("owner",""))||flicManager().getButtonByBdAddr(flicBindings().getString("address",""))==null){call.reject("Vinculá el pulsador primero");return;}
