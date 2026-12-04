@@ -645,6 +645,16 @@
     async listWifiMonitors(){const {data,error}=await state.supabase.rpc("wifi_monitor_staff");if(error)throw error;return data||[];},
     async registerWifiMonitor(hash){const {error}=await state.supabase.rpc("wifi_monitor_register",{p_hash:hash});if(error)throw error;},
     async revokeWifiMonitor(){const {error}=await state.supabase.rpc("wifi_monitor_revoke");if(error)throw error;},
+    async syncFlicEvent(event,owner) {
+      const user=state.user,sb=state.supabase;
+      if(!user||user.id!==owner||state.session?.user?.id!==owner||!sb)throw new Error("Sesión requerida");
+      const row={owner,event_id:event.event_id,detected_at:new Date(event.detected_at).toISOString(),queued:!!event.queued};
+      const {error}=await sb.from("socio_flic_events").upsert(row,{onConflict:"owner,event_id",ignoreDuplicates:true});
+      if(error)throw error;
+      const {data,error:readError}=await sb.from("socio_flic_events").select("event_id").eq("owner",owner).eq("event_id",row.event_id).single();
+      if(readError||data?.event_id!==row.event_id||state.user?.id!==owner)throw new Error("Sin confirmación Bluetooth");
+      return row.event_id;
+    },
     async syncWifiEvent(id, detectedAt) { const user=state.user, sb=state.supabase; if(!user||!sb||!state.session) throw new Error("Sesión requerida"); const row={owner:user.id,event_id:id,detected_at:new Date(detectedAt).toISOString()}; const {error}=await sb.from("socio_wifi_events").upsert(row,{onConflict:"owner,event_id",ignoreDuplicates:true}); if(error)throw error; const {data,error:readError}=await sb.from("socio_wifi_events").select("event_id").eq("owner",user.id).eq("event_id",id).single(); if(readError||data?.event_id!==id||state.user?.id!==user.id)throw new Error("Sin confirmación"); return id; },
     getSession() { return state.session ? { ...state.session } : null; },
     getUser() { return state.user ? { ...state.user } : null; },
