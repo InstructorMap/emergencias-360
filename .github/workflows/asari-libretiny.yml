@@ -1,0 +1,18 @@
+name: ASARI LibreTiny adapters
+on:
+  push:
+    paths:
+      - 'firmware/asari-sos/adapters/libretiny/**'
+      - '.github/workflows/asari-libretiny.yml'
+  workflow_dispatch:
+jobs:
+  compile:
+    strategy:
+      fail-fast: false
+      matrix:
+        chip: [bk7231n, bk7231t, rtl8710bn, rtl8720cf, ln882h]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install platformio
+      - run: pio run -d firmware/asari-sos/adapters/libretiny -e ${{ matrix.chip }}
