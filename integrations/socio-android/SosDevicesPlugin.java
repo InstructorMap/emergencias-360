@@ -28,21 +28,22 @@ public class SosDevicesPlugin extends Plugin {
  KeyGenerator g=KeyGenerator.getInstance("AES","AndroidKeyStore");
  g.init(new android.security.keystore.KeyGenParameterSpec.Builder(ALIAS,android.security.keystore.KeyProperties.PURPOSE_ENCRYPT|android.security.keystore.KeyProperties.PURPOSE_DECRYPT).setBlockModes("GCM").setEncryptionPaddings("NoPadding").setKeySize(256).build());return g.generateKey();
  }
- private void saveBinding(String host,byte[] key)throws Exception{
+ private void saveBinding(String owner,String host,byte[] key)throws Exception{
  byte[] ip=host.getBytes(java.nio.charset.StandardCharsets.UTF_8);
  byte[] plain=java.nio.ByteBuffer.allocate(1+ip.length+key.length).put((byte)ip.length).put(ip).put(key).array();
- try{Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,vaultKey(true));c.updateAAD("emp.sos.binding.v1".getBytes("UTF-8"));byte[] enc=c.doFinal(plain),iv=c.getIV();
+ try{Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,vaultKey(true));c.updateAAD(("emp.sos.binding.v1:"+owner).getBytes("UTF-8"));byte[] enc=c.doFinal(plain),iv=c.getIV();
  android.util.AtomicFile file=new android.util.AtomicFile(vault());FileOutputStream out=file.startWrite();try{out.write(iv.length);out.write(iv);out.write(enc);file.finishWrite(out);}catch(Exception e){file.failWrite(out);throw e;}
  }finally{Arrays.fill(plain,(byte)0);}
  }
- private byte[] readBinding()throws Exception{
+ private byte[] readBinding(String owner)throws Exception{
  byte[] data=new android.util.AtomicFile(vault()).readFully();if(data.length<30||data.length>128||data[0]!=12)throw new IOException("Invalid vault");
- Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.DECRYPT_MODE,vaultKey(false),new GCMParameterSpec(128,data,1,12));c.updateAAD("emp.sos.binding.v1".getBytes("UTF-8"));return c.doFinal(data,13,data.length-13);
+ Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.DECRYPT_MODE,vaultKey(false),new GCMParameterSpec(128,data,1,12));c.updateAAD(("emp.sos.binding.v1:"+owner).getBytes("UTF-8"));return c.doFinal(data,13,data.length-13);
  }
- @PluginMethod public void bindingStatus(PluginCall call){worker.execute(()->{JSObject out=new JSObject();byte[] plain=null;try{if(!vault().exists()){out.put("bound",false);}else{plain=readBinding();int n=plain[0]&255;if(n<7||n>15||plain.length!=1+n+16)throw new IOException();out.put("bound",true);out.put("ip",new String(plain,1,n,"UTF-8"));}out.put("monitoring",false);call.resolve(out);}catch(Exception e){call.reject("Vinculación no recuperable; desvinculá y volvé a vincular");}finally{if(plain!=null)Arrays.fill(plain,(byte)0);}});}
- @PluginMethod public void unlink(PluginCall call){worker.execute(()->{try{store().deleteEntry(ALIAS);new android.util.AtomicFile(vault()).delete();JSObject out=new JSObject();out.put("bound",false);call.resolve(out);}catch(Exception e){call.reject("No se pudo eliminar la vinculación");}});}
+ @PluginMethod public void bindingStatus(PluginCall call){worker.execute(()->{JSObject out=new JSObject();byte[] plain=null;try{if(!vault().exists()){out.put("bound",false);}else{plain=readBinding(owner(call));int n=plain[0]&255;if(n<7||n>15||plain.length!=1+n+16)throw new IOException();out.put("bound",true);out.put("ip",new String(plain,1,n,"UTF-8"));}out.put("monitoring",false);call.resolve(out);}catch(Exception e){call.reject("Vinculación no recuperable; desvinculá y volvé a vincular");}finally{if(plain!=null)Arrays.fill(plain,(byte)0);}});}
+ @PluginMethod public void unlink(PluginCall call){worker.execute(()->{try{if(vault().exists()){byte[] p=readBinding(owner(call));Arrays.fill(p,(byte)0);}store().deleteEntry(ALIAS);new android.util.AtomicFile(vault()).delete();JSObject out=new JSObject();out.put("bound",false);call.resolve(out);}catch(Exception e){call.reject("No se pudo eliminar la vinculación");}});}
  @PluginMethod public void verify(PluginCall call){authenticate(call,false);}
  @PluginMethod public void bind(PluginCall call){authenticate(call,true);}
+ private String owner(PluginCall call)throws IOException{String id=call.getString("owner","");if(!id.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"))throw new IOException("Missing account");return id.toLowerCase(java.util.Locale.ROOT);}
  private void authenticate(PluginCall call,boolean persist){
  String host=call.getString("ip","");byte[] key=call.getString("key","").getBytes(java.nio.charset.StandardCharsets.UTF_8);
  if(!host.matches("[0-9.]{7,15}")||key.length!=16){Arrays.fill(key,(byte)0);call.reject("IP o clave inválida");return;}
@@ -56,7 +57,7 @@ public class SosDevicesPlugin extends Plugin {
  byte[] remote=Arrays.copyOfRange(reply.body,4,20);os.write(TuyaProtocol.frame(key,2,5,TuyaProtocol.mac(key,remote)));os.flush();
  byte[] xor=new byte[16];for(int i=0;i<16;i++)xor[i]=(byte)(local[i]^remote[i]);Cipher x=Cipher.getInstance("AES/GCM/NoPadding");x.init(1,new SecretKeySpec(key,"AES"),new GCMParameterSpec(128,Arrays.copyOf(local,12)));session=Arrays.copyOf(x.doFinal(xor),16);
  os.write(TuyaProtocol.frame(session,3,16,"{}".getBytes("UTF-8")));os.flush();TuyaProtocol.Reply q=TuyaProtocol.read(in,session);String raw=new String(q.body,"UTF-8");int a=raw.indexOf('{'),z=raw.lastIndexOf('}');if(a<0||z<a)throw new IOException();org.json.JSONObject j=new org.json.JSONObject(raw.substring(a,z+1));org.json.JSONObject d=j.optJSONObject("dps");if(d==null&&j.optJSONObject("data")!=null)d=j.optJSONObject("data").optJSONObject("dps");if(d==null||!(d.opt("1") instanceof Boolean))throw new IOException();
- if(persist)saveBinding(host,key);
+ if(persist){String id=owner(call);if(vault().exists()){byte[] old=readBinding(id);Arrays.fill(old,(byte)0);}saveBinding(id,host,key);}
  JSObject out=new JSObject();out.put("bound",persist);out.put("verified",true);out.put("switchState",d.optBoolean("1"));out.put("monitoring",false);call.resolve(out);
  }catch(Exception e){call.reject("No se pudo autenticar o consultar el pulsador");}finally{Arrays.fill(key,(byte)0);if(session!=null)Arrays.fill(session,(byte)0);}});
  }
