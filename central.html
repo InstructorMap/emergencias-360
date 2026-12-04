@@ -70,7 +70,7 @@
 #callInterview output{display:block;margin-top:.5rem}
 </style>
 <link rel="stylesheet" href="css/login-theme.css?v=1">
-<link rel="stylesheet" href="css/central-workspace.css?v=1">
+<link rel="stylesheet" href="css/central-workspace.css?v=2">
 </head>
 <body class="central-body">
 
@@ -128,14 +128,14 @@
       </div>
     </header>
 
-    <nav class="desk-nav" aria-label="Secciones de Central">
-      <a href="#deskQueue" data-desk-view="operations">Panel operativo</a>
-      <a href="#deskDispatch" data-desk-view="operations">Despacho</a>
-      <a href="#deskMap" data-desk-view="operations">Mapa y flota</a>
-      <a href="#empCommsConsole" data-desk-view="radio">Comunicaciones PTT</a>
-      <a href="#empServiceInbox" data-desk-view="services" id="centralServicesShortcut">Solicitudes</a>
-      <button type="button" id="centralClinicalShortcut" aria-expanded="false" aria-controls="empHistoriesPanel">Historias</button>
-      <a href="#empWifiMonitor" data-desk-view="devices">Dispositivos SOS</a><a href="#empHealthMonitor" data-desk-view="health">Estado y recuperación</a>
+    <div class="emp-workspace-shell"><nav class="desk-nav" aria-label="Secciones de Central">
+      <a href="#deskQueue" data-desk-view="operations"><img src="assets/central-icons/sos.webp" alt="" width="42" height="42"><span>Panel operativo</span></a>
+      <a href="#deskDispatch" data-desk-view="operations"><img src="assets/central-icons/ambulancia.webp" alt="" width="42" height="42"><span>Despacho</span></a>
+      <a href="#deskMap" data-desk-view="operations"><img src="assets/central-icons/mapa.webp" alt="" width="42" height="42"><span>Mapa y flota</span></a>
+      <a href="#empCommsConsole" data-desk-view="radio"><img src="assets/central-icons/radio.webp" alt="" width="42" height="42"><span>Comunicaciones PTT</span></a>
+      <a href="#empServiceInbox" data-desk-view="services" id="centralServicesShortcut"><img src="assets/central-icons/familia.webp" alt="" width="42" height="42"><span>Solicitudes</span></a>
+      <button type="button" id="centralClinicalShortcut" aria-expanded="false" aria-controls="empHistoriesPanel"><img src="assets/central-icons/historial.webp" alt="" width="42" height="42"><span>Historias</span></button>
+      <a href="#empWifiMonitor" data-desk-view="devices"><img src="assets/central-icons/wifi.webp" alt="" width="42" height="42"><span>Dispositivos SOS</span></a><a href="#empHealthMonitor" data-desk-view="health"><img src="assets/central-icons/supervision.webp" alt="" width="42" height="42"><span>Estado y recuperación</span></a>
     </nav>
     <div id="empServiceNewAlert" class="emp-service-new-alert" role="alert" hidden></div>
     <main id="deskMain">
@@ -250,7 +250,7 @@
     </div>
     <section id="empWifiMonitor" class="emp-comms" aria-label="Supervisión de pulsadores WiFi"><header><strong>PULSADORES WIFI — ESTADO TÉCNICO</strong><button type="button">Actualizar</button></header><output role="status">Consultando servidor</output><table style="width:100%;text-align:left"><thead><tr><th>Socio</th><th>Estado</th><th>Último reporte</th></tr></thead><tbody></tbody></table></section>
     <section id="empServiceInbox" class="emp-service-inbox" tabindex="-1" aria-label="Solicitudes asistenciales"></section>
-    </main>
+    </main></div>
 
     <footer class="asari-footer" role="contentinfo">
       <div class="asari-logo">ASARI S.A.S.</div>
@@ -314,7 +314,7 @@ if(new URLSearchParams(location.search).get('radioTest')==='1'){
 <script src="js/central-health-monitor.js?v=1"></script>
 <script src="js/central-recovery.js?v=2"></script>
 <script src="js/central-sos-monitor.js?v=2"></script>
-<script src="js/central-wifi-monitor.js?v=1"></script>
-<script src="js/central-workspace.js?v=1"></script>
+<script src="js/central-wifi-monitor.js?v=workspace-2"></script>
+<script src="js/central-workspace.js?v=2"></script>
 </body>
 </html>
