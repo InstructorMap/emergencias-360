@@ -1141,20 +1141,7 @@
       }
     }catch(_){}
   }
-  async function guardiaPttCue(){
-    try{
-      const ctx=new (window.AudioContext||window.webkitAudioContext)();
-      await ctx.resume();
-      for(const [i,hz] of [740,1050].entries()){
-        const osc=ctx.createOscillator(),gain=ctx.createGain(),at=ctx.currentTime+i*.11;
-        osc.type='sine';osc.frequency.value=hz;
-        gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(.09,at+.015);
-        gain.gain.exponentialRampToValueAtTime(.0001,at+.095);
-        osc.connect(gain);gain.connect(ctx.destination);osc.start(at);osc.stop(at+.1);
-      }
-      setTimeout(()=>ctx.close().catch(()=>{}),600);
-    }catch(_){}
-  }
+  async function guardiaPttCue(){window.E360RadioSound?.play('ready');}
 
   // ============ PTT FLOTANTE FIJO ============
   let recovering = false;
@@ -1220,6 +1207,7 @@
       recovering = false;
       $('#guardiaApp').inert = false;
       render();
+      window.E360RadioSound?.play('restored');
       recoveryMessage('Guardia sincronizada. Para usar PTT, conectá el canal y pulsá para hablar.');
     } catch {
       if (revision !== recoveryRevision) return;
