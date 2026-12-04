@@ -365,6 +365,16 @@
           <p class="form-msg" id="fichaMsg" role="status" aria-live="polite"></p>
         </form>
 
+        <section id="sosDeviceSetup" class="section-card" hidden>
+          <h2 class="section-title">Mis dispositivos SOS</h2>
+          <p>Vinculación de prueba WiFi. No activa supervisión ni alertas reales.</p>
+          <button type="button" class="btn-secondary" data-scan>Buscar pulsador WiFi</button>
+          <label>Dispositivo<select><option value="">Seleccionar dispositivo</option></select></label>
+          <label>IP local<input data-ip type="text" inputmode="decimal" autocomplete="off"></label>
+          <label>Local Key<input data-key type="password" autocomplete="off"></label>
+          <button type="button" class="btn-primary" data-verify>Verificar conexión</button>
+          <p role="status" aria-live="polite"></p>
+        </section>
         <section id="empFamilyContacts" class="section-card" aria-label="Mi red familiar"></section>
 
         <div class="section-card">
@@ -406,6 +416,7 @@
   <script src="js/app-socio.js?v=20261125-sos-v2"></script>
   <script src="js/emp-triaje-socio.js?v=2"></script>
   <script src="js/emp-family-contacts.js?v=1"></script>
+  <script src="js/socio-sos-devices.js?v=1"></script>
   <script src="js/healthcheck.js?v=20261120-socio-v4"></script>
 
   <!-- Respaldo de navegación: la vista cambia incluso si falla una rutina de render. -->
