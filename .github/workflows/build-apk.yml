@@ -131,6 +131,31 @@ jobs:
           tree.write(manifest,encoding='utf-8',xml_declaration=True)
           PY
 
+      - name: Integrate offline Spanish voice model
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip -o "$RUNNER_TEMP/vosk-es.zip"
+          unzip -q "$RUNNER_TEMP/vosk-es.zip" -d "$RUNNER_TEMP"
+          mkdir -p android/app/src/main/assets
+          cp -r "$RUNNER_TEMP/vosk-model-small-es-0.42" android/app/src/main/assets/model-es
+          printf 'emp-es-0.42' > android/app/src/main/assets/model-es/uuid
+          test -s android/app/src/main/assets/model-es/am/final.mdl
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          p=Path('android/app/build.gradle')
+          s=p.read_text()
+          dep="implementation 'com.alphacephei:vosk-android:0.3.47'"
+          if dep not in s: p.write_text(s+'\n dependencies { '+dep+' }\n')
+          ns='http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android',ns)
+          p=Path('android/app/src/main/AndroidManifest.xml')
+          tree=ET.parse(p); m=tree.getroot(); k='{'+ns+'}name'
+          if not any(x.get(k)=='android.permission.RECORD_AUDIO' for x in m.findall('uses-permission')):
+              ET.SubElement(m,'uses-permission',{k:'android.permission.RECORD_AUDIO'})
+          tree.write(p,encoding='utf-8',xml_declaration=True)
+          PY
+
       - name: Verify GOOGLE_SERVICES_JSON secret
         env:
           GOOGLE_SERVICES_JSON_CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON }}
