@@ -27,17 +27,18 @@ async function registerNative(){
  const perm=await fm.requestPermissions();if(perm.receive!=='granted')throw Error('Permití las notificaciones de EMP Red Familiar en Ajustes de Android.');
  await ln.createChannel({id:'emp_sos_channel',name:'Alertas familiares EMP',importance:5,visibility:0,vibration:true});
  await ln.createChannel({id:'emp_assistance_channel',name:'Seguimiento asistencial EMP',importance:4,visibility:0,vibration:true});
+ await ln.createChannel({id:'emp_medication_channel',name:'Medicación sin confirmar EMP',importance:4,visibility:0,vibration:true});
  const save=async(token)=>{const {data:{user:u}}=await client.auth.getUser();if(!u||!token||u.id!==user.id)throw Error('Sesión modificada o token no disponible.');const {error}=await client.from('device_tokens').upsert({user_id:u.id,token,platform:'android-family',updated_at:new Date().toISOString()},{onConflict:'user_id,token'});if(error)throw error;nativeToken=token;nativeUser=u.id;};
  await save((await fm.getToken()).token);
  if(!nativeBound){
  await fm.addListener('tokenReceived',()=>{if(!nativeBusy)registerNative();});
- await fm.addListener('notificationReceived',async e=>{const n=e.notification||{},d=n.data||e.data||{},assistance=d.kind==='ASISTENCIA';const {data:{user:u}}=await client.auth.getUser();if(!u||u.id!==nativeUser)return;await ln.schedule({notifications:[{id:Math.floor(Math.random()*2000000000)+1,title:n.title||'EMP Red Familiar',body:n.body||'Tenés un nuevo aviso familiar.',channelId:assistance?'emp_assistance_channel':'emp_sos_channel',extra:{kind:assistance?'ASISTENCIA':'SOS'}}]});await refresh();});
- function openNotice(d){document.querySelector(d?.kind==='ASISTENCIA'?'[data-section=asistencia]':'[data-section=alertas]').click();refresh();}
+ await fm.addListener('notificationReceived',async e=>{const n=e.notification||{},d=n.data||e.data||{},kind=d.kind==='ASISTENCIA'?'ASISTENCIA':d.kind==='MEDICACION'?'MEDICACION':'SOS';const {data:{user:u}}=await client.auth.getUser();if(!u||u.id!==nativeUser)return;await ln.schedule({notifications:[{id:Math.floor(Math.random()*2000000000)+1,title:n.title||'EMP Red Familiar',body:n.body||'Tenés un nuevo aviso familiar.',channelId:kind==='ASISTENCIA'?'emp_assistance_channel':kind==='MEDICACION'?'emp_medication_channel':'emp_sos_channel',extra:{kind}}]});await refresh();});
+ function openNotice(d){document.querySelector(d?.kind==='ASISTENCIA'?'[data-section=asistencia]':d?.kind==='MEDICACION'?'[data-section=medicacion]':'[data-section=alertas]').click();refresh();}
  await fm.addListener('notificationActionPerformed',e=>openNotice(e.notification?.data||e.data));
  await ln.addListener('localNotificationActionPerformed',e=>openNotice(e.notification?.extra));
  nativeBound=true;
  }
- notificationStatus('Teléfono registrado para alertas SOS y seguimiento asistencial. La entrega push requiere conexión y permisos de Android.');
+ notificationStatus('Teléfono registrado para avisos SOS, medicación y seguimiento asistencial. La entrega push requiere conexión y permisos de Android.');
  }catch(e){notificationStatus('No se pudo activar: '+e.message);}finally{nativeBusy=false;}
 }
 if(native){for(const id of ['registerFamilyPush','testFamilyPush','diagnoseFamilyNotifications'])$(id).hidden=true;notificationStatus('Activá los avisos de emergencia en este teléfono.');}
