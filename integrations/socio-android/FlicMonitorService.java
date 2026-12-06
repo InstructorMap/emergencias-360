@@ -9,6 +9,8 @@ public final class FlicMonitorService extends Service {
  private Flic2ButtonListener listener;
  private SQLiteDatabase journal;
  private String owner;
+ private long lastTone=0;
+ private void connectionTone(boolean up){long now=android.os.SystemClock.elapsedRealtime();if(lastTone!=0&&now-lastTone<3000)return;lastTone=now;try{android.media.ToneGenerator tone=new android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION,65);tone.startTone(up?android.media.ToneGenerator.TONE_PROP_ACK:android.media.ToneGenerator.TONE_PROP_NACK,250);new Handler(Looper.getMainLooper()).postDelayed(tone::release,400);}catch(Exception ignored){}}
  private volatile boolean connected;
  private final Handler reconnectHandler=new Handler(Looper.getMainLooper());
  private boolean stopping=false;
@@ -38,8 +40,8 @@ public final class FlicMonitorService extends Service {
  journal=openOrCreateDatabase("emp-flic-events.db",MODE_PRIVATE,null);
  journal.execSQL("CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, owner TEXT NOT NULL, detected_at INTEGER NOT NULL, queued INTEGER NOT NULL)");
  listener=new Flic2ButtonListener(){
- @Override public void onReady(Flic2Button b,long timestamp){readyDeviceTime=timestamp;readyWallTime=System.currentTimeMillis();connected=true;retrySeconds=2;reconnectHandler.removeCallbacks(reconnect);status("Conectado");syncNow();}
- @Override public void onDisconnect(Flic2Button b){connected=false;status("Desconectado — reconectando");syncNow();scheduleReconnect();}
+ @Override public void onReady(Flic2Button b,long timestamp){readyDeviceTime=timestamp;readyWallTime=System.currentTimeMillis();if(!connected)connectionTone(true);connected=true;retrySeconds=2;reconnectHandler.removeCallbacks(reconnect);status("Conectado");syncNow();}
+ @Override public void onDisconnect(Flic2Button b){if(connected)connectionTone(false);connected=false;status("Desconectado — reconectando");syncNow();scheduleReconnect();}
  @Override public void onButtonUpOrDown(Flic2Button b,boolean wasQueued,boolean lastQueued,long timestamp,boolean isUp,boolean isDown){
  if(!isDown||journal==null||!owner.equals(prefs.getString("owner","")))return;
  try{String key=owner+":"+b.getBdAddr()+":"+b.getPressCount()+":"+timestamp;
