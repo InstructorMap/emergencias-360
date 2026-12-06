@@ -86,23 +86,27 @@ const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 if(req.method!=='POST')return new Response('Method not allowed',{status:405});
 if(!key||req.headers.get('apikey')!==key)return new Response('Unauthorized',{status:401});
 const sb=createClient(Deno.env.get('SUPABASE_URL')!,key,{auth:{persistSession:false,autoRefreshToken:false}});
-let eventId:string|null=null,claimed=false,sent=0,failed=0;
+let eventId:string|null=null,claimed=false,sent=0,failed=0,tokenCount=0;
+const retryHashes:string[]=[];
+async function hashToken(token:string){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))).map(b=>b.toString(16).padStart(2,'0')).join('');}
 try{
 const body=await req.json();eventId=typeof body.event_id==='string'?body.event_id:null;
 if(!eventId||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(eventId))return Response.json({error:'Invalid event'},{status:400});
 const {data:e,error}=await sb.rpc('emp_family_claim_service_push',{p_event:eventId});
 if(error)throw error;if(!e)return Response.json({skipped:true});claimed=true;
 const tokens:string[]=Array.isArray(e.tokens)?e.tokens:[];
+tokenCount=tokens.length;
 if(tokens.length){
- const sa=JSON.parse(Deno.env.get('FCM_SERVICE_ACCOUNT')||'{}');const access=await getGoogleAccessToken(sa);
+ let sa:any,access:string;
+ try{sa=JSON.parse(Deno.env.get('FCM_SERVICE_ACCOUNT')||'{}');access=await getGoogleAccessToken(sa);}catch{failed=tokens.length;for(const token of tokens)retryHashes.push(await hashToken(token));throw Error('FCM authentication unavailable');}
  const labels:Record<string,string>={RECIBIDA:'recibida',EN_EVALUACION:'en evaluación',CONFIRMADA:'confirmada',UNIDAD_ASIGNADA:'con unidad asignada',EN_CURSO:'en curso',FINALIZADA:'finalizada',CANCELADA:'cancelada',RECHAZADA:'rechazada'};
  for(const token of new Set(tokens)){
- try{const res=await fetch('https://fcm.googleapis.com/v1/projects/'+sa.project_id+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({message:{token,notification:{title:'EMP Red Familiar · Asistencia',body:'Solicitud '+(labels[e.estado]||'actualizada')+'. Consultá la aplicación para ver el estado.'},data:{kind:'ASISTENCIA',request_id:String(e.request_id),event_id:eventId,deep_link:'familiar.html'},android:{priority:'NORMAL',ttl:'3600s',notification:{channel_id:'emp_assistance_channel',sound:'default',tag:'family-service-'+e.request_id,visibility:'PRIVATE'}}}}),signal:AbortSignal.timeout(12000)});if(res.ok)sent++;else failed++;}catch{failed++;}
+ try{const res=await fetch('https://fcm.googleapis.com/v1/projects/'+sa.project_id+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({message:{token,notification:{title:'EMP Red Familiar · Asistencia',body:e.attempt>1?'Hay una actualización asistencial. Consultá el estado actual en la aplicación.':'Solicitud '+(labels[e.estado]||'actualizada')+'. Consultá la aplicación para ver el estado.'},data:{kind:'ASISTENCIA',request_id:String(e.request_id),event_id:eventId,deep_link:'familiar.html'},android:{priority:'NORMAL',ttl:'3600s',notification:{channel_id:'emp_assistance_channel',sound:'default',tag:'family-service-'+e.request_id,visibility:'PRIVATE'}}}}),signal:AbortSignal.timeout(12000)});if(res.ok)sent++;else{failed++;if([429,500,502,503,504].includes(res.status))retryHashes.push(await hashToken(token));}}catch{failed++;/* Ambiguous transport failure: do not risk replaying an accepted message. */}
  }
 }
 const status=tokens.length===0?'NO_DEVICE':failed===0?'SENT':sent>0?'PARTIAL':'FAILED';
-const {data:finished,error:finishError}=await sb.rpc('emp_family_finish_service_push',{p_event:eventId,p_sent:sent,p_failed:failed,p_status:status});
+const {data:finished,error:finishError}=await sb.rpc('emp_family_finish_service_push_v2',{p_event:eventId,p_sent:sent,p_failed:failed,p_retry_hashes:retryHashes,p_no_device:tokenCount===0});
 if(finishError||finished!==true)throw Error('Could not record delivery result');
 return Response.json({sent,failed,status},{status:failed?502:200});
-}catch(e){if(claimed&&eventId)await sb.rpc('emp_family_finish_service_push',{p_event:eventId,p_sent:sent,p_failed:failed,p_status:sent?'PARTIAL':'FAILED'});console.error('Family assistance push failed');return Response.json({error:'Delivery failed'},{status:500});}
+}catch(e){if(claimed&&eventId)await sb.rpc('emp_family_finish_service_push_v2',{p_event:eventId,p_sent:sent,p_failed:Math.max(failed,1),p_retry_hashes:retryHashes,p_no_device:false});console.error('Family assistance push failed');return Response.json({error:'Delivery failed'},{status:500});}
 });
