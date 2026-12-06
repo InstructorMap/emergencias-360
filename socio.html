@@ -107,7 +107,17 @@ body.emp-themed dialog{background:var(--e-surface);color:var(--e-text);border:1p
 body.emp-themed dialog::backdrop{background:#08152699}
 @media(max-width:360px){body.emp-themed #appNormal .app-main :is(.section-card,.qr-card,#empTriaje){padding:12px!important}body.emp-themed #empTriaje .tr-types{grid-template-columns:1fr}}
 </style>
-</head>
+<style id="empDeviceVisual611">
+#sosDeviceSetup .emp-device-card,#sosDeviceSetup .emp-device-monitor{background:var(--e-surface,#fff);color:var(--e-text,#172b43);border:1px solid var(--e-border,#b7c9dc);border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 4px 12px #00000012}
+#sosDeviceSetup .emp-device-card h3,#sosDeviceSetup .emp-device-monitor h3{margin:0 0 8px;font-size:1.1rem}
+#sosDeviceSetup .emp-device-state{border-radius:12px;padding:12px;font-weight:700;background:#49351e;color:#ffe0a3}
+#sosDeviceSetup .emp-device-state[data-state=ok]{background:#103b2c;color:#b5f5d2}
+#sosDeviceSetup .emp-device-state[data-state=off]{background:#344155;color:#fff}
+#sosDeviceSetup button{width:100%;min-height:48px;margin:4px 0;border-radius:12px}
+#sosDeviceSetup details summary{padding:12px 0;cursor:pointer;font-weight:700}
+#sosDeviceSetup .emp-device-log p{font-size:.85rem;padding:8px 0;border-bottom:1px solid var(--e-border,#b7c9dc);margin:0}
+#sosDeviceSetup .emp-device-clock{font-size:.85rem;color:var(--e-muted,#526478)}
+</style></head>
 <body class="emp-themed">
 
   <!-- C2: banner offline -->
@@ -463,7 +473,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
           <button type="button" class="btn-secondary" data-scan>Buscar pulsador WiFi</button>
           <label>Dispositivo<select><option value="">Seleccionar dispositivo</option></select></label>
           <label>IP local<input data-ip type="text" inputmode="decimal" autocomplete="off"></label>
-          <label>Local Key<input data-key type="password" autocomplete="off"></label>
+          <label>Clave local<input data-key type="password" autocomplete="off"></label>
           <button type="button" class="btn-primary" data-verify>Vincular pulsador</button>
           <button type="button" class="btn-secondary" data-unlink>Desvincular pulsador</button>
           <button type="button" class="btn-secondary" data-start>Iniciar supervisión WiFi</button>
@@ -519,7 +529,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
   <script src="js/emp-triaje-socio.js?v=2"></script>
   <script src="js/emp-family-contacts.js?v=wifi-2"></script>
   <script src="js/socio-update.js?v=1"></script>
-  <script src="js/socio-sos-devices.js?v=s67"></script>
+  <script src="js/socio-sos-devices.js?v=s611"></script>
   <script src="js/socio-accessibility.js?v=8"></script>
   <script src="js/healthcheck.js?v=20261120-socio-v4"></script>
 
