@@ -643,6 +643,7 @@
     async ackWifiTechnical(id){const {data,error}=await state.supabase.rpc("wifi_technical_ack",{p_id:id});if(error||!data)throw error||new Error("Sin confirmación");},
     async listWifiTechnicalAlerts(){const {data,error}=await state.supabase.rpc("wifi_technical_staff");if(error)throw error;return data||[];},
     async listWifiMonitors(){const {data,error}=await state.supabase.rpc("wifi_monitor_staff");if(error)throw error;return data||[];},
+    async requestPhysicalInstallation(device){const {data,error}=await state.supabase.rpc("socio_sos_install_request",{p_device:device});if(error||!data)throw error||new Error("Sin código de instalación");return data;},
     async physicalMonitorStatus(){const {data,error}=await state.supabase.rpc("socio_physical_monitor_status");if(error)throw error;return data;},
     async setWifiAssisted(enabled){const {data,error}=await state.supabase.rpc("wifi_assisted_enable",{p_enabled:enabled});if(error||data!==true)throw error||new Error("Sin confirmación del servidor");return true;},
     async registerWifiMonitor(hash){const {error}=await state.supabase.rpc("wifi_monitor_register",{p_hash:hash});if(error)throw error;},
