@@ -643,6 +643,8 @@
     async ackWifiTechnical(id){const {data,error}=await state.supabase.rpc("wifi_technical_ack",{p_id:id});if(error||!data)throw error||new Error("Sin confirmación");},
     async listWifiTechnicalAlerts(){const {data,error}=await state.supabase.rpc("wifi_technical_staff");if(error)throw error;return data||[];},
     async listWifiMonitors(){const {data,error}=await state.supabase.rpc("wifi_monitor_staff");if(error)throw error;return data||[];},
+    async physicalMonitorStatus(){const {data,error}=await state.supabase.rpc("socio_physical_monitor_status");if(error)throw error;return data;},
+    async setWifiAssisted(enabled){const {data,error}=await state.supabase.rpc("wifi_assisted_enable",{p_enabled:enabled});if(error||data!==true)throw error||new Error("Sin confirmación del servidor");return true;},
     async registerWifiMonitor(hash){const {error}=await state.supabase.rpc("wifi_monitor_register",{p_hash:hash});if(error)throw error;},
     async revokeWifiMonitor(){const {error}=await state.supabase.rpc("wifi_monitor_revoke");if(error)throw error;},
     async setFlicAssisted(enabled){const {data,error}=await state.supabase.rpc("flic_assisted_enable",{p_enabled:enabled});if(error||data!==true)throw error||new Error("Sin confirmación del servidor");return true;},
