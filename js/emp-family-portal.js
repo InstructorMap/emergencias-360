@@ -8,7 +8,7 @@ function button(text,fn){const b=elem('button',text);b.type='button';b.onclick=f
 async function render(){
  const {data:{user},error}=await client.auth.getUser();
  auth.classList.toggle('hidden',!!user);app.classList.toggle('hidden',!user);
- if(!user){resetNotifications();if(error)msg('authMessage','Iniciá sesión para continuar.');return;}
+ if(!user){resetServiceAccount();resetNotifications();if(error)msg('authMessage','Iniciá sesión para continuar.');return;}
  $('currentEmail').textContent=user.email||'Cuenta familiar';
  await refresh();
  if(native&&nativeUser!==user.id)await registerNative();
@@ -152,7 +152,43 @@ function renderEvents(id,events,emptyText){
  clear(id);if(!events.length){empty(id,emptyText);return;}
  for(const ev of events)$(id).appendChild(eventCard(ev));
 }
+
+// Delegated assistance uses the current family account and server-verified links.
+const serviceForm=$('familyServiceForm'),servicePerson=$('familyRequestPerson'),serviceButtons=[...document.querySelectorAll('[data-service]')],serviceNames={consulta:'Consulta médica',domicilio:'Visita domiciliaria',traslado:'Traslado programado'};
+let serviceLinks=[],serviceKind='',serviceBusy=false,serviceUser=null,serviceAttempt=null,serviceRefreshBusy=false;
+function resetService(clearMessage=true){serviceKind='';serviceAttempt=null;serviceForm.reset();serviceForm.hidden=true;serviceButtons.forEach(b=>b.setAttribute('aria-pressed','false'));if(clearMessage)msg('familyRequestMessage','');}
+function resetServiceAccount(){serviceUser=null;serviceLinks=[];resetService();servicePerson.replaceChildren(new Option('Seleccioná un socio',''));servicePerson.disabled=true;serviceButtons.forEach(b=>b.disabled=true);$('familyOwnRequests').replaceChildren();msg('familyRequestPermission','');}
+function updateServiceAccess(){const l=serviceLinks.find(x=>x.id===servicePerson.value);const allowed=!!l?.puede_solicitar;serviceButtons.forEach(b=>b.disabled=!allowed||serviceBusy);msg('familyRequestPermission',l?(allowed?'Permiso de asistencia activo.':'Este socio todavía no autorizó solicitudes en su nombre.'):'Seleccioná una persona vinculada.');if(!allowed&&serviceKind)resetService(false);}
+async function refreshServices(){if(serviceRefreshBusy)return;serviceRefreshBusy=true;try{
+ const {data:{user}}=await client.auth.getUser();if(!user){resetServiceAccount();return;}
+ if(serviceUser!==user.id){resetServiceAccount();serviceUser=user.id;}
+ const [a,b]=await Promise.all([client.rpc('emp_family_request_links'),client.rpc('emp_family_my_service_requests')]);
+ const {data:{user:current}}=await client.auth.getUser();if(!current||current.id!==user.id||serviceUser!==user.id)return;
+ if(a.error)throw a.error;if(b.error)throw b.error;
+ serviceLinks=Array.isArray(a.data)?a.data:[];const selected=servicePerson.value;
+ servicePerson.replaceChildren(new Option('Seleccioná un socio',''),...serviceLinks.map(l=>new Option(l.nombre+(l.puede_solicitar?'':' · sin permiso'),l.id)));servicePerson.value=serviceLinks.some(l=>l.id===selected)?selected:'';
+ if(!servicePerson.value&&serviceLinks.length===1)servicePerson.value=serviceLinks[0].id;
+ servicePerson.disabled=!serviceLinks.length||serviceBusy;updateServiceAccess();
+ if(!serviceLinks.length)msg('familyRequestPermission','Todavía no tenés socios vinculados.');
+ const own=$('familyOwnRequests');own.replaceChildren();if(!b.data?.length)own.append(elem('p','No hay solicitudes propias disponibles.'));
+ for(const req of b.data||[]){const card=elem('article');card.className='person-card';card.append(elem('strong',serviceNames[req.tipo]||req.tipo),elem('p',req.socio+' · '+String(req.estado||'').replaceAll('_',' ')),elem('p',new Date(req.created_at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})),elem('small','Solicitud: '+req.id));if(req.fecha_traslado)card.append(elem('p','Fecha solicitada: '+new Date(req.fecha_traslado).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})));own.append(card);}
+ }catch(e){serviceLinks=[];servicePerson.disabled=true;updateServiceAccess();msg('familyRequestPermission','No se pudo verificar el permiso. Actualizá para continuar.');$('familyOwnRequests').replaceChildren(elem('p','No se pudo consultar el historial.'));}finally{serviceRefreshBusy=false;}}
+servicePerson.onchange=()=>{resetService();updateServiceAccess();};
+function argMinTransfer(){return new Date(Date.now()+86400000-10800000+60000).toISOString().slice(0,16);}
+for(const b of serviceButtons)b.onclick=()=>{if(serviceBusy||!serviceLinks.find(l=>l.id===servicePerson.value&&l.puede_solicitar))return;resetService();serviceKind=b.dataset.service;serviceButtons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('familyServiceTitle').textContent=serviceNames[serviceKind];const transfer=serviceKind==='traslado';$('familyClinicalFields').disabled=transfer;$('familyClinicalFields').hidden=transfer;$('familyTransferFields').disabled=!transfer;$('familyTransferFields').hidden=!transfer;$('familyVisitAddress').hidden=serviceKind!=='domicilio';const address=serviceForm.querySelector('[name=direccion]');address.disabled=serviceKind!=='domicilio';address.required=serviceKind==='domicilio';serviceForm.querySelector('[name=fecha]').min=argMinTransfer();serviceForm.hidden=false;serviceForm.scrollIntoView({behavior:'smooth',block:'nearest'});};
+$('familyCancelRequest').onclick=()=>{if(!serviceBusy)resetService();};
+serviceForm.onsubmit=async e=>{e.preventDefault();if(serviceBusy||!serviceKind||!serviceLinks.some(l=>l.id===servicePerson.value&&l.puede_solicitar))return;
+ const fields=Object.fromEntries(new FormData(serviceForm));delete fields.confirmacion;let fecha=null;
+ if(serviceKind==='traslado'){const raw=fields.fecha;delete fields.fecha;const parsed=new Date(raw+':00-03:00');if(!Number.isFinite(parsed.getTime())||parsed.getTime()<Date.now()+86400000){msg('familyRequestMessage','Elegí una fecha con al menos 24 horas de anticipación.');return;}fecha=parsed.toISOString();}
+ else if(fields.alarma!=='No'){msg('familyRequestMessage','Posible emergencia. No esperes una solicitud programada: llamá a EMP o al 107.');return;}
+ const contact=servicePerson.value,kind=serviceKind,account=serviceUser;const fingerprint=JSON.stringify([account,contact,kind,fields,fecha]);if(!serviceAttempt||serviceAttempt.fingerprint!==fingerprint){if(!globalThis.crypto?.randomUUID){msg('familyRequestMessage','No se puede generar un identificador seguro. Actualizá la aplicación.');return;}serviceAttempt={fingerprint,id:crypto.randomUUID()};}
+ serviceBusy=true;servicePerson.disabled=true;serviceButtons.forEach(b=>b.disabled=true);$('familySendRequest').disabled=true;$('familyCancelRequest').disabled=true;msg('familyRequestMessage','Enviando solicitud a Central…');
+ try{const {data,error}=await client.rpc('emp_family_create_service_request',{p_contact:contact,p_request_id:serviceAttempt.id,p_tipo:kind,p_datos:fields,p_fecha:fecha});if(error||!data)throw error||Error('Sin confirmación del servidor');if(serviceUser!==account)return;resetService(false);msg('familyRequestMessage','Solicitud recibida por Central EMP. Número: '+data+'. Pendiente de evaluación; no constituye confirmación de atención ni reserva.');}
+ catch(e){if(serviceUser===account)msg('familyRequestMessage','No se confirmó el envío: '+(e.message||'Reintentá sin cambiar los datos.'));}finally{serviceBusy=false;$('familySendRequest').disabled=false;$('familyCancelRequest').disabled=false;servicePerson.disabled=!serviceLinks.length;updateServiceAccess();refreshServices();}
+};
+
 async function refresh(){
+ refreshServices();
  msg('appMessage','Actualizando información...');
  try{
   const [{data:inv,error:ie},{data:feed,error:fe},{data:due,error:de}]=await Promise.all([
