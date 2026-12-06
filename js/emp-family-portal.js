@@ -8,7 +8,8 @@ function button(text,fn){const b=elem('button',text);b.type='button';b.onclick=f
 async function render(){
  const {data:{user},error}=await client.auth.getUser();
  auth.classList.toggle('hidden',!!user);app.classList.toggle('hidden',!user);
- if(!user){resetServiceAccount();resetNotifications();if(error)msg('authMessage','Iniciá sesión para continuar.');return;}
+ placeThemeButton();
+ if(!user){currentEvents=[];for(const id of ['linked','invitations','recentEvents','sosEvents','medEvents','assistEvents'])$(id).replaceChildren();$('linkedCount').textContent=$('newCount').textContent='0';$('familySOSCount').hidden=true;$('familyUrgentBanner').hidden=true;resetServiceAccount();resetNotifications();if(error)msg('authMessage','Iniciá sesión para continuar.');return;}
  $('currentEmail').textContent=user.email||'Cuenta familiar';
  await refresh();
  if(native&&nativeUser!==user.id)await registerNative();
@@ -132,11 +133,17 @@ function checkNotifications(events,userId){
 
 function clear(id){$(id).replaceChildren();}
 function empty(id,text){$(id).appendChild(Object.assign(elem('p',text),{className:'empty'}));}
+const familyAsset='assets/familiar/';
+const kindAssets={SOS:'06_sos.webp',MEDICACION:'10_control_medicacion.webp',ASISTENCIA:'14_seguimiento_asistencia.webp',consulta:'07_consulta_medica.webp',domicilio:'08_visita_domiciliaria.webp',traslado:'09_traslado_programado.webp'};
+const statusAssets={RECIBIDA:'21_pendiente.webp',EN_EVALUACION:'22_en_evaluacion.webp',CONFIRMADA:'23_confirmada.webp',UNIDAD_ASIGNADA:'24_unidad_asignada.webp',EN_CURSO:'25_en_curso.webp',FINALIZADA:'26_finalizada.webp'};
+function familyIcon(file){const img=elem('img');img.src=familyAsset+file;img.alt='';img.loading='lazy';return img;}
+function cardHeading(icon,title,sub){const row=elem('div');row.className='family-card-head';const text=elem('div');text.append(elem('strong',title));if(sub)text.append(elem('small',sub));row.append(familyIcon(icon),text);return row;}
+function statusPill(status){const pill=elem('span');pill.className='family-status-pill';pill.dataset.status=String(status||'');const icon=statusAssets[status];if(icon)pill.append(familyIcon(icon));pill.append(document.createTextNode(serviceStates[status]||String(status||'Sin estado').replaceAll('_',' ')));return pill;}
 function eventCard(ev){
  const card=elem('article');card.className='event-card'+(ev.tipo==='SOS'?' family-sos-event':'');
  const type=elem('span',ev.tipo);type.className='event-type';card.appendChild(type);
- card.appendChild(elem('strong',ev.titulo+' · '+ev.socio));
- card.appendChild(elem('div','Estado: '+ev.estado));
+ card.appendChild(cardHeading(kindAssets[ev.tipo]||'18_historial_eventos.webp',ev.titulo,ev.socio));
+ card.appendChild(statusPill(ev.estado));
  const d=elem('div',new Date(ev.fecha).toLocaleString('es-AR'));d.className='event-date';card.appendChild(d);
  if(ev.accion){card.appendChild(elem('p',ev.accion==='CONTACTARE'?'✓ Voy a contactar al socio':'✓ Estoy al tanto'));return card;}
  const actions=elem('div');actions.className='actions';
@@ -157,12 +164,12 @@ function renderEvents(id,events,emptyText){
 
 // Delegated assistance uses the current family account and server-verified links.
 const serviceForm=$('familyServiceForm'),servicePerson=$('familyRequestPerson'),serviceButtons=[...document.querySelectorAll('[data-service]')],serviceNames={consulta:'Consulta médica',domicilio:'Visita domiciliaria',traslado:'Traslado programado'};
-let serviceLinks=[],serviceKind='',serviceBusy=false,serviceUser=null,serviceAttempt=null,serviceRefreshBusy=false;
+let serviceLinks=[],serviceKind='',serviceBusy=false,serviceUser=null,serviceAttempt=null,serviceRefreshBusy=false,quickKind='';
 function resetService(clearMessage=true){serviceKind='';serviceAttempt=null;serviceForm.reset();serviceForm.hidden=true;serviceButtons.forEach(b=>b.setAttribute('aria-pressed','false'));if(clearMessage)msg('familyRequestMessage','');}
-function resetServiceAccount(){serviceUser=null;serviceLinks=[];resetService();servicePerson.replaceChildren(new Option('Seleccioná un socio',''));servicePerson.disabled=true;serviceButtons.forEach(b=>b.disabled=true);$('familyOwnRequests').replaceChildren();$('familyServiceTimeline').replaceChildren();msg('familyRequestPermission','');}
-function updateServiceAccess(){const l=serviceLinks.find(x=>x.id===servicePerson.value);const allowed=!!l?.puede_solicitar;serviceButtons.forEach(b=>b.disabled=!allowed||serviceBusy);msg('familyRequestPermission',l?(allowed?'Permiso de asistencia activo.':'Este socio todavía no autorizó solicitudes en su nombre.'):'Seleccioná una persona vinculada.');if(!allowed&&serviceKind)resetService(false);}
+function resetServiceAccount(){quickKind='';serviceUser=null;serviceLinks=[];resetService();servicePerson.replaceChildren(new Option('Seleccioná un socio',''));servicePerson.disabled=true;serviceButtons.forEach(b=>b.disabled=true);$('familyOwnRequests').replaceChildren();$('familyServiceTimeline').replaceChildren();msg('familyRequestPermission','');}
+function updateServiceAccess(){const l=serviceLinks.find(x=>x.id===servicePerson.value);const allowed=!!l?.puede_solicitar;serviceButtons.forEach(b=>b.disabled=!allowed||serviceBusy);msg('familyRequestPermission',l?(allowed?'Permiso de asistencia activo.':'Este socio todavía no autorizó solicitudes en su nombre.'):'Seleccioná una persona vinculada.');if(!allowed&&serviceKind)resetService(false);if(allowed&&quickKind&&!serviceBusy){const kind=quickKind;quickKind='';serviceButtons.find(b=>b.dataset.service===kind)?.click();}}
 const serviceStates={RECIBIDA:'Recibida por Central',EN_EVALUACION:'En evaluación',CONFIRMADA:'Confirmada',UNIDAD_ASIGNADA:'Unidad asignada',EN_CURSO:'En curso',FINALIZADA:'Finalizada',CANCELADA:'Cancelada',RECHAZADA:'Rechazada'};
-function renderServiceTimeline(rows){const target=$('familyServiceTimeline');target.replaceChildren();if(!Array.isArray(rows)){target.append(elem('p','No se pudo consultar el historial de cambios.'));return;}if(!rows.length){target.append(elem('p','Sin cambios de estado registrados todavía.'));return;}for(const r of rows){const c=elem('article');c.className='event-card';c.append(elem('strong',serviceStates[r.estado]||r.estado),elem('p',(serviceNames[r.tipo]||r.tipo)+' · '+r.socio),elem('small',new Date(r.fecha).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})),elem('small',' · Solicitud: '+r.request_id));target.append(c);}}
+function renderServiceTimeline(rows){const target=$('familyServiceTimeline');target.replaceChildren();if(!Array.isArray(rows)){target.append(elem('p','No se pudo consultar el historial de cambios.'));return;}if(!rows.length){target.append(elem('p','Sin cambios de estado registrados todavía.'));return;}for(const r of rows){const c=elem('article');c.className='event-card family-timeline-item';c.append(cardHeading(kindAssets[r.tipo]||'14_seguimiento_asistencia.webp',serviceNames[r.tipo]||r.tipo,r.socio),statusPill(r.estado),elem('small',new Date(r.fecha).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})),elem('small','Solicitud: '+r.request_id));target.append(c);}}
 async function refreshServices(){if(serviceRefreshBusy)return;serviceRefreshBusy=true;try{
  const {data:{user}}=await client.auth.getUser();if(!user){resetServiceAccount();return;}
  if(serviceUser!==user.id){resetServiceAccount();serviceUser=user.id;}
@@ -175,11 +182,11 @@ async function refreshServices(){if(serviceRefreshBusy)return;serviceRefreshBusy
  servicePerson.disabled=!serviceLinks.length||serviceBusy;updateServiceAccess();
  if(!serviceLinks.length)msg('familyRequestPermission','Todavía no tenés socios vinculados.');
  const own=$('familyOwnRequests');own.replaceChildren();if(!b.data?.length)own.append(elem('p','No hay solicitudes propias disponibles.'));
- for(const req of b.data||[]){const card=elem('article');card.className='person-card';card.append(elem('strong',serviceNames[req.tipo]||req.tipo),elem('p',req.socio+' · '+(serviceStates[req.estado]||req.estado)),elem('p',new Date(req.created_at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})),elem('small','Solicitud: '+req.id));if(req.fecha_traslado)card.append(elem('p','Fecha solicitada: '+new Date(req.fecha_traslado).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})));own.append(card);}
+ for(const req of b.data||[]){const card=elem('article');card.className='person-card';card.append(cardHeading(kindAssets[req.tipo]||'14_seguimiento_asistencia.webp',serviceNames[req.tipo]||req.tipo,req.socio),statusPill(req.estado),elem('p',new Date(req.created_at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})),elem('small','Solicitud: '+req.id));if(req.fecha_traslado)card.append(elem('p','Fecha solicitada: '+new Date(req.fecha_traslado).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})));own.append(card);}
  }catch(e){serviceLinks=[];servicePerson.disabled=true;updateServiceAccess();msg('familyRequestPermission','No se pudo verificar el permiso. Actualizá para continuar.');$('familyOwnRequests').replaceChildren(elem('p','No se pudo consultar el historial.'));renderServiceTimeline(null);}finally{serviceRefreshBusy=false;}}
 servicePerson.onchange=()=>{resetService();updateServiceAccess();};
 function argMinTransfer(){return new Date(Date.now()+86400000-10800000+60000).toISOString().slice(0,16);}
-for(const b of serviceButtons)b.onclick=()=>{if(serviceBusy||!serviceLinks.find(l=>l.id===servicePerson.value&&l.puede_solicitar))return;resetService();serviceKind=b.dataset.service;serviceButtons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('familyServiceTitle').textContent=serviceNames[serviceKind];const transfer=serviceKind==='traslado';$('familyClinicalFields').disabled=transfer;$('familyClinicalFields').hidden=transfer;$('familyTransferFields').disabled=!transfer;$('familyTransferFields').hidden=!transfer;$('familyVisitAddress').hidden=serviceKind!=='domicilio';const address=serviceForm.querySelector('[name=direccion]');address.disabled=serviceKind!=='domicilio';address.required=serviceKind==='domicilio';serviceForm.querySelector('[name=fecha]').min=argMinTransfer();serviceForm.hidden=false;serviceForm.scrollIntoView({behavior:'smooth',block:'nearest'});};
+for(const b of serviceButtons)b.onclick=()=>{if(serviceBusy||!serviceLinks.find(l=>l.id===servicePerson.value&&l.puede_solicitar))return;resetService();serviceKind=b.dataset.service;serviceButtons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('familyServiceTitle').textContent=serviceNames[serviceKind];$('familyRequestContext').textContent='Atención para: '+(serviceLinks.find(l=>l.id===servicePerson.value)?.nombre||'');const transfer=serviceKind==='traslado';$('familyClinicalFields').disabled=transfer;$('familyClinicalFields').hidden=transfer;$('familyTransferFields').disabled=!transfer;$('familyTransferFields').hidden=!transfer;$('familyVisitAddress').hidden=serviceKind!=='domicilio';const address=serviceForm.querySelector('[name=direccion]');address.disabled=serviceKind!=='domicilio';address.required=serviceKind==='domicilio';serviceForm.querySelector('[name=fecha]').min=argMinTransfer();serviceForm.hidden=false;serviceForm.scrollIntoView({behavior:'smooth',block:'nearest'});};
 $('familyCancelRequest').onclick=()=>{if(!serviceBusy)resetService();};
 serviceForm.onsubmit=async e=>{e.preventDefault();if(serviceBusy||!serviceKind||!serviceLinks.some(l=>l.id===servicePerson.value&&l.puede_solicitar))return;
  const fields=Object.fromEntries(new FormData(serviceForm));delete fields.confirmacion;let fecha=null;
@@ -191,13 +198,16 @@ serviceForm.onsubmit=async e=>{e.preventDefault();if(serviceBusy||!serviceKind||
  catch(e){if(serviceUser===account)msg('familyRequestMessage','No se confirmó el envío: '+(e.message||'Reintentá sin cambiar los datos.'));}finally{serviceBusy=false;$('familySendRequest').disabled=false;$('familyCancelRequest').disabled=false;servicePerson.disabled=!serviceLinks.length;updateServiceAccess();refreshServices();}
 };
 
+let familyRefreshBusy=false;
 async function refresh(){
- refreshServices();
+ if(familyRefreshBusy)return;familyRefreshBusy=true;refreshServices();
  msg('appMessage','Actualizando información...');
  try{
+  const {data:{user:refreshUser}}=await client.auth.getUser();if(!refreshUser)return;
   const [{data:inv,error:ie},{data:feed,error:fe},{data:due,error:de}]=await Promise.all([
    client.rpc('emp_family_my_invitations'),client.rpc('emp_family_feed'),client.rpc('emp_family_medication_due')
   ]);
+  const {data:{user:activeUser}}=await client.auth.getUser();if(!activeUser||activeUser.id!==refreshUser.id)return;
   if(ie)throw ie;if(fe)throw fe;if(de)throw de;
   const links=feed?.links||[];
   const recorded=feed?.events||[];
@@ -206,13 +216,13 @@ async function refresh(){
   currentEvents=[...recorded.filter(e=>e.tipo!=='MEDICACION'||!generatedKeys.has(e.contact_id+'|'+e.fecha)),...generated].sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
   $('linkedCount').textContent=String(links.length);
   $('newCount').textContent=String(currentEvents.filter(e=>!e.accion).length);
-  const sosPending=currentEvents.filter(e=>e.tipo==='SOS'&&!e.accion);
+  const sosPending=currentEvents.filter(e=>e.tipo==='SOS'&&!e.accion);const count=$('familySOSCount');count.hidden=!sosPending.length;count.textContent=String(sosPending.length);
   const sosBanner=$('familyUrgentBanner');
   if(sosBanner){sosBanner.hidden=!sosPending.length; if(sosPending.length){sosBanner.querySelector('strong').textContent='🚨 '+sosPending.length+' alerta(s) SOS para revisar';sosBanner.querySelector('p').textContent='Avisos recibidos de personas vinculadas. Confirmá que estás al tanto desde Alertas.';}}
   clear('linked');
   if(!links.length)empty('linked','Todavía no hay socios vinculados.');
   for(const l of links){
-   const c=elem('article');c.className='person-card';c.appendChild(elem('strong',l.nombre));
+   const c=elem('article');c.className='person-card';c.appendChild(cardHeading('02_socio_adulto_mayor.webp',l.nombre,'Socio vinculado'));
    c.appendChild(elem('span','Avisos: '+[l.sos?'SOS':null,l.asistencia?'Asistencia':null,l.medicacion?'Medicación':null].filter(Boolean).join(' · ')));
    $('linked').appendChild(c);
   }
@@ -233,15 +243,21 @@ async function refresh(){
   renderEvents('assistEvents',currentEvents.filter(e=>e.tipo==='ASISTENCIA'),'No hay solicitudes de asistencia recientes.');
   const {data:{user:notificationUser}}=await client.auth.getUser();
   if(notificationUser&&!native)checkNotifications(currentEvents,notificationUser.id);
-  msg('appMessage','');
- }catch(e){msg('appMessage','No se pudieron actualizar los datos: '+e.message);}
+  msg('appMessage','');const health=$('familyConnectionState');health.dataset.state='ok';health.textContent='Información actualizada · '+new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+ }catch(e){msg('appMessage','No se pudieron actualizar los datos: '+e.message);const health=$('familyConnectionState');health.dataset.state='error';health.textContent='Sin actualización confirmada. Los datos visibles pueden estar desactualizados.';}finally{familyRefreshBusy=false;}
 }
 document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{
  const target=b.dataset.section;
- document.querySelectorAll('[data-section]').forEach(x=>x.classList.toggle('active',x===b));
+ document.querySelectorAll('[data-section]').forEach(x=>{x.classList.toggle('active',x===b);if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});
  document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('hidden',x.dataset.view!==target));
  window.scrollTo({top:0,behavior:'smooth'});
 });
+document.querySelectorAll('[data-quick-service]').forEach(b=>b.onclick=()=>{quickKind=b.dataset.quickService;document.querySelector('[data-section=asistencia]').click();updateServiceAccess();if(quickKind)servicePerson.focus();refreshServices();});
+window.addEventListener('offline',()=>{const h=$('familyConnectionState');h.dataset.state='error';h.textContent='Sin conexión. No se pueden confirmar nuevos avisos ni solicitudes.';});
+window.addEventListener('online',refresh);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!app.classList.contains('hidden'))refresh();});
+function placeThemeButton(){const b=$('empGlobalTheme');if(!b)return;const target=app.classList.contains('hidden')?auth.querySelector('.actions'):app.querySelector('.family-account');if(target&&b.parentElement!==target)target.append(b);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',placeThemeButton);else placeThemeButton();
 
 $('loginForm').onsubmit=async e=>{
  e.preventDefault();const email=$('email').value.trim(),password=$('password').value;
