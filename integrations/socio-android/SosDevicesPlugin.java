@@ -130,6 +130,40 @@ public class SosDevicesPlugin extends Plugin {
  JSObject out=new JSObject();out.put("devices",result);call.resolve(out);
  }catch(Exception e){call.reject("No se pudo completar el descubrimiento local");}});
  }
+ // Discovery is only a locator hint. Every recovered address must pass the existing
+ // authenticated Tuya handshake and DP1 validation before becoming active.
+ static android.content.SharedPreferences wifiLocator(android.content.Context c){return c.getSharedPreferences("emp_wifi_locator_v1",0);}
+ static String knownWifiId(android.content.Context c,String owner){android.content.SharedPreferences p=wifiLocator(c);return owner.equals(p.getString("owner",""))?p.getString("device",""): "";}
+ static String recoveredWifiHost(android.content.Context c,String owner,String original){android.content.SharedPreferences p=wifiLocator(c);return owner.equals(p.getString("owner",""))?p.getString("host",original):original;}
+ static void rememberWifiLocator(android.content.Context c,String owner,String id,String host){wifiLocator(c).edit().putString("owner",owner).putString("device",id).putString("host",host).commit();}
+ static Map<String,String> wifiAnnouncements(long durationMs){
+ Map<String,String> found=new HashMap<>();
+ try(DatagramSocket socket=new DatagramSocket(null)){
+ socket.setReuseAddress(true);socket.bind(new InetSocketAddress(7000));socket.setBroadcast(true);socket.setSoTimeout(300);
+ for(NetworkInterface ni:Collections.list(NetworkInterface.getNetworkInterfaces())){if(!ni.isUp()||ni.isLoopback())continue;for(InterfaceAddress a:ni.getInterfaceAddresses()){if(!(a.getAddress() instanceof Inet4Address)||!a.getAddress().isSiteLocalAddress()||a.getBroadcast()==null)continue;try{byte[] req=TuyaProtocol.request(a.getAddress().getHostAddress());socket.send(new DatagramPacket(req,req.length,a.getBroadcast(),7000));}catch(Exception ignored){}}}
+ long until=android.os.SystemClock.elapsedRealtime()+durationMs;
+ while(android.os.SystemClock.elapsedRealtime()<until&&!Thread.currentThread().isInterrupted()){
+ byte[] buf=new byte[4096];DatagramPacket p=new DatagramPacket(buf,buf.length);try{socket.receive(p);}catch(SocketTimeoutException e){continue;}
+ if(!(p.getAddress() instanceof Inet4Address)||!p.getAddress().isSiteLocalAddress())continue;
+ try{String d=TuyaProtocol.decode(buf,p.getLength());if(!d.contains(" | version=3.5"))continue;java.util.regex.Matcher m=java.util.regex.Pattern.compile(" \\| gwId=([A-Za-z0-9_-]{6,128})(?: \\||$)").matcher(d);if(m.find()){String ip=p.getAddress().getHostAddress(),id=m.group(1);String previous=found.get(ip);found.put(ip,previous==null||previous.equals(id)?id:"");}}catch(Exception ignored){}
+ }
+ }catch(Exception ignored){}return found;
+ }
+ @PluginMethod public void recoveryStatus(PluginCall call){
+ try{String id=owner(call);android.content.Context c=getContext();android.os.PowerManager pm=c.getSystemService(android.os.PowerManager.class);android.bluetooth.BluetoothManager bm=c.getSystemService(android.bluetooth.BluetoothManager.class);JSObject o=new JSObject();
+ boolean permission=android.os.Build.VERSION.SDK_INT<23||getPermissionState(flicPermission())==PermissionState.GRANTED;
+ o.put("bluetoothPermission",permission);boolean bt=false;try{bt=permission&&bm!=null&&bm.getAdapter()!=null&&bm.getAdapter().isEnabled();}catch(SecurityException ignored){}o.put("bluetoothEnabled",bt);
+ o.put("notificationsEnabled",c.getSystemService(android.app.NotificationManager.class).areNotificationsEnabled());
+ o.put("batteryExempt",pm!=null&&pm.isIgnoringBatteryOptimizations(c.getPackageName()));
+ o.put("wifiConfigured",id.equals(SosNativeSync.owner(c)));o.put("bluetoothConfigured",id.equals(FlicNativeSync.owner(c)));o.put("wifiIdentityKnown",!knownWifiId(c,id).isEmpty());call.resolve(o);
+ }catch(Exception e){call.reject("No se pudo consultar la recuperación");}
+ }
+ @PluginMethod public void resumeMonitors(PluginCall call){worker.execute(()->{try{
+ String id=owner(call);android.content.Context c=getContext();JSObject out=new JSObject();boolean wifi=false,ble=false;
+ if(id.equals(SosNativeSync.owner(c))){try{byte[] p=readVault(c,id);Arrays.fill(p,(byte)0);if(id.equals(SosNativeSync.read(c).getString("owner"))){c.startForegroundService(new android.content.Intent(c,SosMonitorService.class).putExtra("owner",id));wifi=true;}}catch(Exception ignored){}}
+ if(id.equals(FlicNativeSync.owner(c))&&id.equals(flicBindings().getString("owner",""))){try{if(id.equals(FlicNativeSync.read(c).getString("owner"))){c.startForegroundService(new android.content.Intent(c,FlicMonitorService.class).putExtra("owner",id));ble=true;}}catch(Exception ignored){}}
+ out.put("wifi",wifi);out.put("bluetooth",ble);call.resolve(out);
+ }catch(Exception e){call.reject("No se pudo restaurar la supervisión");}});}
  private static final String ALIAS="emp.sos.local.v1";
  private File vault(){return new File(getContext().getNoBackupFilesDir(),"sos-device.v1");}
  private java.security.KeyStore store() throws Exception {java.security.KeyStore k=java.security.KeyStore.getInstance("AndroidKeyStore");k.load(null);return k;}
@@ -157,8 +191,8 @@ public class SosDevicesPlugin extends Plugin {
  @PluginMethod public void stopMonitor(PluginCall call){SosNativeSync.disable(getContext());getContext().stopService(new android.content.Intent(getContext(),SosMonitorService.class));call.resolve();}
  @PluginMethod public void pendingEvents(PluginCall call){worker.execute(()->{try(SosEventQueue q=new SosEventQueue(getContext());android.database.Cursor c=q.getReadableDatabase().rawQuery("SELECT id,detected_at FROM events WHERE owner=? AND acknowledged=0 ORDER BY detected_at LIMIT 50",new String[]{owner(call)})){JSArray rows=new JSArray();while(c.moveToNext()){JSObject row=new JSObject();row.put("id",c.getString(0));row.put("detectedAt",c.getLong(1));rows.put(row);}JSObject out=new JSObject();out.put("events",rows);call.resolve(out);}catch(Exception e){call.reject("No se pudo leer la cola");}});}
  @PluginMethod public void acknowledgeEvent(PluginCall call){worker.execute(()->{try(SosEventQueue q=new SosEventQueue(getContext())){android.content.ContentValues v=new android.content.ContentValues();v.put("acknowledged",1);q.getWritableDatabase().update("events",v,"owner=? AND id=?",new String[]{owner(call),call.getString("id","")});call.resolve();}catch(Exception e){call.reject("No se pudo confirmar el evento");}});}
- @PluginMethod public void bindingStatus(PluginCall call){worker.execute(()->{JSObject out=new JSObject();byte[] plain=null;try{if(!vault().exists()){out.put("bound",false);}else{plain=readBinding(owner(call));int n=plain[0]&255;if(n<7||n>15||plain.length!=1+n+16)throw new IOException();out.put("bound",true);out.put("ip",new String(plain,1,n,"UTF-8"));}out.put("monitoring",false);call.resolve(out);}catch(Exception e){call.reject("Vinculación no recuperable; desvinculá y volvé a vincular");}finally{if(plain!=null)Arrays.fill(plain,(byte)0);}});}
- @PluginMethod public void unlink(PluginCall call){worker.execute(()->{try{if(vault().exists()){byte[] p=readBinding(owner(call));Arrays.fill(p,(byte)0);}getContext().stopService(new android.content.Intent(getContext(),SosMonitorService.class));store().deleteEntry(ALIAS);new android.util.AtomicFile(vault()).delete();JSObject out=new JSObject();out.put("bound",false);call.resolve(out);}catch(Exception e){call.reject("No se pudo eliminar la vinculación");}});}
+ @PluginMethod public void bindingStatus(PluginCall call){worker.execute(()->{JSObject out=new JSObject();byte[] plain=null;try{if(!vault().exists()){out.put("bound",false);}else{plain=readBinding(owner(call));int n=plain[0]&255;if(n<7||n>15||plain.length!=1+n+16)throw new IOException();out.put("bound",true);out.put("ip",recoveredWifiHost(getContext(),owner(call),new String(plain,1,n,"UTF-8")));}out.put("monitoring",SosMonitorService.isMonitoring(owner(call)));call.resolve(out);}catch(Exception e){call.reject("Vinculación no recuperable; desvinculá y volvé a vincular");}finally{if(plain!=null)Arrays.fill(plain,(byte)0);}});}
+ @PluginMethod public void unlink(PluginCall call){worker.execute(()->{try{if(vault().exists()){byte[] p=readBinding(owner(call));Arrays.fill(p,(byte)0);}SosNativeSync.disable(getContext());getContext().stopService(new android.content.Intent(getContext(),SosMonitorService.class));wifiLocator(getContext()).edit().clear().commit();store().deleteEntry(ALIAS);new android.util.AtomicFile(vault()).delete();JSObject out=new JSObject();out.put("bound",false);call.resolve(out);}catch(Exception e){call.reject("No se pudo eliminar la vinculación");}});}
  @PluginMethod public void verify(PluginCall call){authenticate(call,false);}
  @PluginMethod public void bind(PluginCall call){authenticate(call,true);}
  private String owner(PluginCall call)throws IOException{String id=call.getString("owner","");if(!id.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"))throw new IOException("Missing account");return id.toLowerCase(java.util.Locale.ROOT);}
@@ -175,7 +209,7 @@ public class SosDevicesPlugin extends Plugin {
  byte[] remote=Arrays.copyOfRange(reply.body,4,20);os.write(TuyaProtocol.frame(key,2,5,TuyaProtocol.mac(key,remote)));os.flush();
  byte[] xor=new byte[16];for(int i=0;i<16;i++)xor[i]=(byte)(local[i]^remote[i]);Cipher x=Cipher.getInstance("AES/GCM/NoPadding");x.init(1,new SecretKeySpec(key,"AES"),new GCMParameterSpec(128,Arrays.copyOf(local,12)));session=Arrays.copyOf(x.doFinal(xor),16);
  os.write(TuyaProtocol.frame(session,3,16,"{}".getBytes("UTF-8")));os.flush();TuyaProtocol.Reply q=TuyaProtocol.read(in,session);String raw=new String(q.body,"UTF-8");int a=raw.indexOf('{'),z=raw.lastIndexOf('}');if(a<0||z<a)throw new IOException();org.json.JSONObject j=new org.json.JSONObject(raw.substring(a,z+1));org.json.JSONObject d=j.optJSONObject("dps");if(d==null&&j.optJSONObject("data")!=null)d=j.optJSONObject("data").optJSONObject("dps");if(d==null||!(d.opt("1") instanceof Boolean))throw new IOException();
- if(persist){String id=owner(call);if(vault().exists()){byte[] old=readBinding(id);Arrays.fill(old,(byte)0);}saveBinding(id,host,key);}
+ if(persist){String id=owner(call);if(SosNativeSync.owner(getContext())!=null)throw new IOException("Stop monitor before rebind");if(vault().exists()){byte[] old=readBinding(id);Arrays.fill(old,(byte)0);}saveBinding(id,host,key);wifiLocator(getContext()).edit().clear().commit();}
  JSObject out=new JSObject();out.put("bound",persist);out.put("verified",true);out.put("switchState",d.optBoolean("1"));out.put("monitoring",false);call.resolve(out);
  }catch(Exception e){call.reject("No se pudo autenticar o consultar el pulsador");}finally{Arrays.fill(key,(byte)0);if(session!=null)Arrays.fill(session,(byte)0);}});
  }
