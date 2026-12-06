@@ -8,6 +8,7 @@ on:
       - 'assets/apk-icons/familiar/**'
       - 'familiar.html'
       - 'js/emp-family-portal.js'
+      - 'css/family-ux.css'
       - 'assets/familiar/**'
   workflow_dispatch:
 
