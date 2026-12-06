@@ -10,6 +10,12 @@ public final class FlicMonitorService extends Service {
  private SQLiteDatabase journal;
  private String owner;
  private volatile boolean connected;
+ private final Handler reconnectHandler=new Handler(Looper.getMainLooper());
+ private boolean stopping=false;
+ private int retrySeconds=2;
+ private final Runnable reconnect=()->{if(!stopping&&!connected&&button!=null){try{button.connect();status("Reconectando pulsador");}catch(Exception e){scheduleReconnect();}}};
+ private void scheduleReconnect(){if(stopping)return;reconnectHandler.removeCallbacks(reconnect);reconnectHandler.postDelayed(reconnect,retrySeconds*1000L);retrySeconds=Math.min(30,retrySeconds*2);}
+ private void syncNow(){if(sync!=null&&!sync.isShutdown())try{sync.execute(()->{try{FlicNativeSync.drain(this,owner,connected);}catch(Exception ignored){}});}catch(java.util.concurrent.RejectedExecutionException ignored){}}
  private long readyDeviceTime=-1,readyWallTime;
  private java.util.concurrent.ScheduledExecutorService sync;
  private static final int ID=36022;
@@ -20,8 +26,8 @@ public final class FlicMonitorService extends Service {
  }
  @Override public void onCreate(){super.onCreate();getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("emp_flic_monitor","Supervisión Bluetooth",NotificationManager.IMPORTANCE_LOW));}
  @Override public int onStartCommand(Intent intent,int flags,int id){
- status("Iniciando conexión");
  if(button!=null)return START_NOT_STICKY;
+ status("Iniciando conexión");
  try{
  android.content.SharedPreferences prefs=getSharedPreferences("emp_flic_bindings",0);
  owner=intent==null?null:intent.getStringExtra("owner");
@@ -32,14 +38,14 @@ public final class FlicMonitorService extends Service {
  journal=openOrCreateDatabase("emp-flic-events.db",MODE_PRIVATE,null);
  journal.execSQL("CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, owner TEXT NOT NULL, detected_at INTEGER NOT NULL, queued INTEGER NOT NULL)");
  listener=new Flic2ButtonListener(){
- @Override public void onReady(Flic2Button b,long timestamp){readyDeviceTime=timestamp;readyWallTime=System.currentTimeMillis();connected=true;status("Conectado");}
- @Override public void onDisconnect(Flic2Button b){connected=false;status("Desconectado — reconectando");}
+ @Override public void onReady(Flic2Button b,long timestamp){readyDeviceTime=timestamp;readyWallTime=System.currentTimeMillis();connected=true;retrySeconds=2;reconnectHandler.removeCallbacks(reconnect);status("Conectado");syncNow();}
+ @Override public void onDisconnect(Flic2Button b){connected=false;status("Desconectado — reconectando");syncNow();scheduleReconnect();}
  @Override public void onButtonUpOrDown(Flic2Button b,boolean wasQueued,boolean lastQueued,long timestamp,boolean isUp,boolean isDown){
  if(!isDown||journal==null||!owner.equals(prefs.getString("owner","")))return;
  try{String key=owner+":"+b.getBdAddr()+":"+b.getPressCount()+":"+timestamp;
  ContentValues v=new ContentValues();v.put("id",java.util.UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());v.put("owner",owner);long detected=wasQueued?(readyDeviceTime>=0?Math.min(System.currentTimeMillis(),readyWallTime+timestamp-readyDeviceTime):0):System.currentTimeMillis();v.put("detected_at",Math.max(0,detected));v.put("queued",wasQueued?1:0);
  journal.insertWithOnConflict("events",null,v,SQLiteDatabase.CONFLICT_IGNORE);
- status("Pulsación registrada localmente");
+ status("Pulsación registrada localmente");syncNow();
  }catch(Exception e){status("Error al registrar pulsación");}
  }
  };
@@ -48,6 +54,6 @@ public final class FlicMonitorService extends Service {
  }catch(Exception e){stopSelf();}
  return START_NOT_STICKY;
  }
- @Override public void onDestroy(){connected=false;if(sync!=null)sync.shutdownNow();if(button!=null){if(listener!=null)button.removeListener(listener);button.disconnectOrAbortPendingConnection();}if(journal!=null)journal.close();stopForeground(true);super.onDestroy();}
+ @Override public void onDestroy(){stopping=true;reconnectHandler.removeCallbacksAndMessages(null);connected=false;if(sync!=null)sync.shutdownNow();if(button!=null){if(listener!=null)button.removeListener(listener);button.disconnectOrAbortPendingConnection();}if(journal!=null)journal.close();stopForeground(true);super.onDestroy();}
  @Override public IBinder onBind(Intent i){return null;}
 }
