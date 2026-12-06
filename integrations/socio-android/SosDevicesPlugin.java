@@ -12,6 +12,33 @@ import javax.crypto.spec.*;
  @com.getcapacitor.annotation.Permission(alias="flicLegacy",strings={"android.permission.ACCESS_FINE_LOCATION"})
 })
 public class SosDevicesPlugin extends Plugin {
+ static android.content.SharedPreferences alertPrefs(android.content.Context c){return c.getSharedPreferences("emp_device_alert_preferences",0);}
+ @PluginMethod public void getAlertPreferences(PluginCall call){
+ android.content.SharedPreferences p=alertPrefs(getContext());JSObject out=new JSObject();out.put("tones",p.getBoolean("tones",true));out.put("voice",p.getBoolean("voice",false));call.resolve(out);
+ }
+ @PluginMethod public void setAlertPreferences(PluginCall call){
+ Boolean tones=call.getBoolean("tones"),voice=call.getBoolean("voice");if(tones==null||voice==null){call.reject("Preferencias inválidas");return;}
+ if(!alertPrefs(getContext()).edit().putBoolean("tones",tones).putBoolean("voice",voice).commit()){call.reject("No se pudieron guardar las preferencias");return;}call.resolve();
+ }
+ // Optional local speech; never announce dispatch or server acknowledgement here.
+ static final class ConnectionVoice {
+ private final android.content.Context context;
+ private final android.os.Handler main=new android.os.Handler(android.os.Looper.getMainLooper());
+ private android.speech.tts.TextToSpeech engine;private boolean ready=false,closed=false;private String pending;
+ ConnectionVoice(android.content.Context c){context=c.getApplicationContext();}
+ void announce(String message){main.post(()->{
+ if(closed||!alertPrefs(context).getBoolean("voice",false))return;
+ pending=message;
+ if(engine==null){engine=new android.speech.tts.TextToSpeech(context,result->{main.post(()->{
+ if(closed||engine==null)return;
+ if(result==android.speech.tts.TextToSpeech.SUCCESS){ready=engine.setLanguage(new Locale("es","AR"))>=android.speech.tts.TextToSpeech.LANG_AVAILABLE;if(ready)engine.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());}
+ flush();
+ });});}else flush();
+ });}
+ private void flush(){if(!closed&&ready&&pending!=null&&alertPrefs(context).getBoolean("voice",false)){engine.speak(pending,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"emp-device-state");}pending=null;}
+ void close(){main.post(()->{closed=true;pending=null;if(engine!=null){engine.stop();engine.shutdown();engine=null;}});}
+ }
+
  private String flicPermission(){return android.os.Build.VERSION.SDK_INT>=31?"flicNearby":"flicLegacy";}
  @PluginMethod public void prepareFlic(PluginCall call){
  if(android.os.Build.VERSION.SDK_INT>=23 && getPermissionState(flicPermission())!=PermissionState.GRANTED){
@@ -29,7 +56,7 @@ public class SosDevicesPlugin extends Plugin {
  android.bluetooth.BluetoothManager bm=getContext().getSystemService(android.bluetooth.BluetoothManager.class);if(bm==null||bm.getAdapter()==null||!bm.getAdapter().isEnabled()){call.reject("Activá Bluetooth en Android antes de continuar.");return;}
  io.flic.flic2libandroid.Flic2Manager.initAndGetInstance(getContext().getApplicationContext(),new android.os.Handler(android.os.Looper.getMainLooper()));
  JSObject result=new JSObject();result.put("ready",true);result.put("sdk","2.1.1");call.resolve(result);
- }catch(Exception e){call.reject("No se pudo inicializar Flic 2");}
+ }catch(Exception e){call.reject("No se pudo inicializar el pulsador Bluetooth");}
  });
  }
  private boolean flicScanning=false;
@@ -49,11 +76,11 @@ public class SosDevicesPlugin extends Plugin {
  @Override public void onAskToAcceptPairRequest(){JSObject e=new JSObject();e.put("message","Aceptá la solicitud de vinculación Android");notifyListeners("flicPairProgress",e);}
  @Override public void onComplete(int result,int subCode,Flic2Button b){
  flicScanning=false;
- if(result!=Flic2ScanCallback.RESULT_SUCCESS||b==null){String message;switch(result){case 2:message="Bluetooth apagado. Activá Bluetooth en Android y reintentá.";break;case 4:message="No se encontró Flic 2. Mantené presionado el pulsador al menos 6 segundos.";break;case 5:message="Flic 2 conectado a otro dispositivo o aplicación. Desconectalo antes de vincular.";break;case 8:message="Aceptá la solicitud de vinculación de Android.";break;default:message="Vinculación Bluetooth fallida ("+result+"/"+subCode+").";}call.reject(message);return;}
+ if(result!=Flic2ScanCallback.RESULT_SUCCESS||b==null){String message;switch(result){case 2:message="Bluetooth apagado. Activá Bluetooth en Android y reintentá.";break;case 4:message="No se encontró el pulsador Bluetooth. Mantené presionado el pulsador al menos 6 segundos.";break;case 5:message="Pulsador Bluetooth conectado a otro dispositivo o aplicación. Desconectalo antes de vincular.";break;case 8:message="Aceptá la solicitud de vinculación de Android.";break;default:message="Vinculación Bluetooth fallida ("+result+"/"+subCode+").";}call.reject(message);return;}
  if(!flicBindings().edit().putString("owner",id).putString("address",b.getBdAddr()).commit()){manager.forgetButton(b);call.reject("No se pudo guardar la vinculación");return;}
  JSObject out=new JSObject();out.put("bound",true);out.put("name",b.getName());out.put("state",b.getConnectionState());call.resolve(out);
  }
- });}catch(Exception e){flicScanning=false;call.reject("No se pudo buscar Flic");}
+ });}catch(Exception e){flicScanning=false;call.reject("No se pudo buscar el pulsador Bluetooth");}
  });}
  @PluginMethod public void flicStatus(PluginCall call){flicMain(call,()->{
  String id=call.getString("owner").toLowerCase(Locale.ROOT);JSObject out=new JSObject();
