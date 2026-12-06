@@ -33,7 +33,7 @@ public class SosDevicesPlugin extends Plugin {
  if(closed||engine==null)return;
  if(result==android.speech.tts.TextToSpeech.SUCCESS){ready=engine.setLanguage(new Locale("es","AR"))>=android.speech.tts.TextToSpeech.LANG_AVAILABLE;if(ready)engine.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());}
  flush();
- });});}else flush();
+ });});}else if(ready)flush();
  });}
  private void flush(){if(!closed&&ready&&pending!=null&&alertPrefs(context).getBoolean("voice",false)){engine.speak(pending,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"emp-device-state");}pending=null;}
  void close(){main.post(()->{closed=true;pending=null;if(engine!=null){engine.stop();engine.shutdown();engine=null;}});}
