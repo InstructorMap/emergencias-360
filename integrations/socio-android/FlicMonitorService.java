@@ -15,7 +15,7 @@ public final class FlicMonitorService extends Service {
  private final Handler reconnectHandler=new Handler(Looper.getMainLooper());
  private boolean stopping=false;
  private int retrySeconds=2;
- private final Runnable reconnect=()->{if(!stopping&&!connected&&button!=null){try{button.connect();status("Reconectando pulsador");}catch(Exception e){scheduleReconnect();}}};
+ private final Runnable reconnect=()->{if(!stopping&&!connected&&button!=null){try{button.connect();status("Reconectando pulsador");}catch(Exception ignored){}if(!connected)scheduleReconnect();}};
  private void scheduleReconnect(){if(stopping)return;reconnectHandler.removeCallbacks(reconnect);reconnectHandler.postDelayed(reconnect,retrySeconds*1000L);retrySeconds=Math.min(30,retrySeconds*2);}
  private void syncNow(){if(sync!=null&&!sync.isShutdown())try{sync.execute(()->{try{FlicNativeSync.drain(this,owner,connected);}catch(Exception ignored){}});}catch(java.util.concurrent.RejectedExecutionException ignored){}}
  private long readyDeviceTime=-1,readyWallTime;
@@ -52,7 +52,7 @@ public final class FlicMonitorService extends Service {
  }
  };
  sync=java.util.concurrent.Executors.newSingleThreadScheduledExecutor();sync.scheduleWithFixedDelay(()->{try{FlicNativeSync.drain(this,owner,connected);}catch(Exception ignored){}},0,5,java.util.concurrent.TimeUnit.SECONDS);
- button.addListener(listener);button.connect();status("Conectando pulsador");
+ button.addListener(listener);status("Conectando pulsador");button.connect();if(!connected)scheduleReconnect();
  }catch(Exception e){stopSelf();}
  return START_NOT_STICKY;
  }
