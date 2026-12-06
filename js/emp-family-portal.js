@@ -25,16 +25,18 @@ async function registerNative(){
  const {data:{user}}=await client.auth.getUser();if(!user)return;
  const perm=await fm.requestPermissions();if(perm.receive!=='granted')throw Error('Permití las notificaciones de EMP Red Familiar en Ajustes de Android.');
  await ln.createChannel({id:'emp_sos_channel',name:'Alertas familiares EMP',importance:5,visibility:0,vibration:true});
- const save=async(token)=>{const {data:{user:u}}=await client.auth.getUser();if(!u||!token)return;const {error}=await client.from('device_tokens').upsert({user_id:u.id,token,platform:'android-family',updated_at:new Date().toISOString()},{onConflict:'user_id,token'});if(error)throw error;nativeToken=token;nativeUser=u.id;};
+ await ln.createChannel({id:'emp_assistance_channel',name:'Seguimiento asistencial EMP',importance:4,visibility:0,vibration:true});
+ const save=async(token)=>{const {data:{user:u}}=await client.auth.getUser();if(!u||!token||u.id!==user.id)throw Error('Sesión modificada o token no disponible.');const {error}=await client.from('device_tokens').upsert({user_id:u.id,token,platform:'android-family',updated_at:new Date().toISOString()},{onConflict:'user_id,token'});if(error)throw error;nativeToken=token;nativeUser=u.id;};
  await save((await fm.getToken()).token);
  if(!nativeBound){
- await fm.addListener('tokenReceived',e=>save(e.token).catch(()=>notificationStatus('No se pudo actualizar el registro.')));
- await fm.addListener('notificationReceived',async e=>{const n=e.notification||{};await ln.schedule({notifications:[{id:Math.floor(Math.random()*2000000000)+1,title:n.title||'EMP Red Familiar',body:n.body||'Tenés un nuevo aviso familiar.',channelId:'emp_sos_channel'}]});await refresh();});
- await fm.addListener('notificationActionPerformed',()=>{document.querySelector('[data-section=alertas]').click();refresh();});
- await ln.addListener('localNotificationActionPerformed',()=>{document.querySelector('[data-section=alertas]').click();refresh();});
+ await fm.addListener('tokenReceived',()=>{if(!nativeBusy)registerNative();});
+ await fm.addListener('notificationReceived',async e=>{const n=e.notification||{},d=n.data||e.data||{},assistance=d.kind==='ASISTENCIA';const {data:{user:u}}=await client.auth.getUser();if(!u||u.id!==nativeUser)return;await ln.schedule({notifications:[{id:Math.floor(Math.random()*2000000000)+1,title:n.title||'EMP Red Familiar',body:n.body||'Tenés un nuevo aviso familiar.',channelId:assistance?'emp_assistance_channel':'emp_sos_channel',extra:{kind:assistance?'ASISTENCIA':'SOS'}}]});await refresh();});
+ function openNotice(d){document.querySelector(d?.kind==='ASISTENCIA'?'[data-section=asistencia]':'[data-section=alertas]').click();refresh();}
+ await fm.addListener('notificationActionPerformed',e=>openNotice(e.notification?.data||e.data));
+ await ln.addListener('localNotificationActionPerformed',e=>openNotice(e.notification?.extra));
  nativeBound=true;
  }
- notificationStatus('Notificaciones Android habilitadas.');
+ notificationStatus('Teléfono registrado para alertas SOS y seguimiento asistencial. La entrega push requiere conexión y permisos de Android.');
  }catch(e){notificationStatus('No se pudo activar: '+e.message);}finally{nativeBusy=false;}
 }
 if(native){for(const id of ['registerFamilyPush','testFamilyPush','diagnoseFamilyNotifications'])$(id).hidden=true;notificationStatus('Activá los avisos de emergencia en este teléfono.');}
@@ -157,22 +159,24 @@ function renderEvents(id,events,emptyText){
 const serviceForm=$('familyServiceForm'),servicePerson=$('familyRequestPerson'),serviceButtons=[...document.querySelectorAll('[data-service]')],serviceNames={consulta:'Consulta médica',domicilio:'Visita domiciliaria',traslado:'Traslado programado'};
 let serviceLinks=[],serviceKind='',serviceBusy=false,serviceUser=null,serviceAttempt=null,serviceRefreshBusy=false;
 function resetService(clearMessage=true){serviceKind='';serviceAttempt=null;serviceForm.reset();serviceForm.hidden=true;serviceButtons.forEach(b=>b.setAttribute('aria-pressed','false'));if(clearMessage)msg('familyRequestMessage','');}
-function resetServiceAccount(){serviceUser=null;serviceLinks=[];resetService();servicePerson.replaceChildren(new Option('Seleccioná un socio',''));servicePerson.disabled=true;serviceButtons.forEach(b=>b.disabled=true);$('familyOwnRequests').replaceChildren();msg('familyRequestPermission','');}
+function resetServiceAccount(){serviceUser=null;serviceLinks=[];resetService();servicePerson.replaceChildren(new Option('Seleccioná un socio',''));servicePerson.disabled=true;serviceButtons.forEach(b=>b.disabled=true);$('familyOwnRequests').replaceChildren();$('familyServiceTimeline').replaceChildren();msg('familyRequestPermission','');}
 function updateServiceAccess(){const l=serviceLinks.find(x=>x.id===servicePerson.value);const allowed=!!l?.puede_solicitar;serviceButtons.forEach(b=>b.disabled=!allowed||serviceBusy);msg('familyRequestPermission',l?(allowed?'Permiso de asistencia activo.':'Este socio todavía no autorizó solicitudes en su nombre.'):'Seleccioná una persona vinculada.');if(!allowed&&serviceKind)resetService(false);}
+const serviceStates={RECIBIDA:'Recibida por Central',EN_EVALUACION:'En evaluación',CONFIRMADA:'Confirmada',UNIDAD_ASIGNADA:'Unidad asignada',EN_CURSO:'En curso',FINALIZADA:'Finalizada',CANCELADA:'Cancelada',RECHAZADA:'Rechazada'};
+function renderServiceTimeline(rows){const target=$('familyServiceTimeline');target.replaceChildren();if(!Array.isArray(rows)){target.append(elem('p','No se pudo consultar el historial de cambios.'));return;}if(!rows.length){target.append(elem('p','Sin cambios de estado registrados todavía.'));return;}for(const r of rows){const c=elem('article');c.className='event-card';c.append(elem('strong',serviceStates[r.estado]||r.estado),elem('p',(serviceNames[r.tipo]||r.tipo)+' · '+r.socio),elem('small',new Date(r.fecha).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})),elem('small',' · Solicitud: '+r.request_id));target.append(c);}}
 async function refreshServices(){if(serviceRefreshBusy)return;serviceRefreshBusy=true;try{
  const {data:{user}}=await client.auth.getUser();if(!user){resetServiceAccount();return;}
  if(serviceUser!==user.id){resetServiceAccount();serviceUser=user.id;}
- const [a,b]=await Promise.all([client.rpc('emp_family_request_links'),client.rpc('emp_family_my_service_requests')]);
+ const [a,b,t]=await Promise.all([client.rpc('emp_family_request_links'),client.rpc('emp_family_my_service_requests'),client.rpc('emp_family_service_timeline')]);
  const {data:{user:current}}=await client.auth.getUser();if(!current||current.id!==user.id||serviceUser!==user.id)return;
- if(a.error)throw a.error;if(b.error)throw b.error;
+ if(a.error)throw a.error;if(b.error)throw b.error;renderServiceTimeline(t.error?null:t.data);
  serviceLinks=Array.isArray(a.data)?a.data:[];const selected=servicePerson.value;
  servicePerson.replaceChildren(new Option('Seleccioná un socio',''),...serviceLinks.map(l=>new Option(l.nombre+(l.puede_solicitar?'':' · sin permiso'),l.id)));servicePerson.value=serviceLinks.some(l=>l.id===selected)?selected:'';
  if(!servicePerson.value&&serviceLinks.length===1)servicePerson.value=serviceLinks[0].id;
  servicePerson.disabled=!serviceLinks.length||serviceBusy;updateServiceAccess();
  if(!serviceLinks.length)msg('familyRequestPermission','Todavía no tenés socios vinculados.');
  const own=$('familyOwnRequests');own.replaceChildren();if(!b.data?.length)own.append(elem('p','No hay solicitudes propias disponibles.'));
- for(const req of b.data||[]){const card=elem('article');card.className='person-card';card.append(elem('strong',serviceNames[req.tipo]||req.tipo),elem('p',req.socio+' · '+String(req.estado||'').replaceAll('_',' ')),elem('p',new Date(req.created_at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})),elem('small','Solicitud: '+req.id));if(req.fecha_traslado)card.append(elem('p','Fecha solicitada: '+new Date(req.fecha_traslado).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})));own.append(card);}
- }catch(e){serviceLinks=[];servicePerson.disabled=true;updateServiceAccess();msg('familyRequestPermission','No se pudo verificar el permiso. Actualizá para continuar.');$('familyOwnRequests').replaceChildren(elem('p','No se pudo consultar el historial.'));}finally{serviceRefreshBusy=false;}}
+ for(const req of b.data||[]){const card=elem('article');card.className='person-card';card.append(elem('strong',serviceNames[req.tipo]||req.tipo),elem('p',req.socio+' · '+(serviceStates[req.estado]||req.estado)),elem('p',new Date(req.created_at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})),elem('small','Solicitud: '+req.id));if(req.fecha_traslado)card.append(elem('p','Fecha solicitada: '+new Date(req.fecha_traslado).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})));own.append(card);}
+ }catch(e){serviceLinks=[];servicePerson.disabled=true;updateServiceAccess();msg('familyRequestPermission','No se pudo verificar el permiso. Actualizá para continuar.');$('familyOwnRequests').replaceChildren(elem('p','No se pudo consultar el historial.'));renderServiceTimeline(null);}finally{serviceRefreshBusy=false;}}
 servicePerson.onchange=()=>{resetService();updateServiceAccess();};
 function argMinTransfer(){return new Date(Date.now()+86400000-10800000+60000).toISOString().slice(0,16);}
 for(const b of serviceButtons)b.onclick=()=>{if(serviceBusy||!serviceLinks.find(l=>l.id===servicePerson.value&&l.puede_solicitar))return;resetService();serviceKind=b.dataset.service;serviceButtons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('familyServiceTitle').textContent=serviceNames[serviceKind];const transfer=serviceKind==='traslado';$('familyClinicalFields').disabled=transfer;$('familyClinicalFields').hidden=transfer;$('familyTransferFields').disabled=!transfer;$('familyTransferFields').hidden=!transfer;$('familyVisitAddress').hidden=serviceKind!=='domicilio';const address=serviceForm.querySelector('[name=direccion]');address.disabled=serviceKind!=='domicilio';address.required=serviceKind==='domicilio';serviceForm.querySelector('[name=fecha]').min=argMinTransfer();serviceForm.hidden=false;serviceForm.scrollIntoView({behavior:'smooth',block:'nearest'});};
