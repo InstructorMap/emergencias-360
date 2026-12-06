@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/build-familiar-apk.yml'
       - 'assets/apk-icons/familiar/**'
+      - 'familiar.html'
+      - 'js/emp-family-portal.js'
+      - 'assets/familiar/**'
   workflow_dispatch:
 
 jobs:
