@@ -10,7 +10,8 @@ public final class FlicMonitorService extends Service {
  private SQLiteDatabase journal;
  private String owner;
  private long lastTone=0;
- private void connectionTone(boolean up){long now=android.os.SystemClock.elapsedRealtime();if(lastTone!=0&&now-lastTone<3000)return;lastTone=now;try{android.media.ToneGenerator tone=new android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION,65);tone.startTone(up?android.media.ToneGenerator.TONE_PROP_ACK:android.media.ToneGenerator.TONE_PROP_NACK,250);new Handler(Looper.getMainLooper()).postDelayed(tone::release,400);}catch(Exception ignored){}}
+ private SosDevicesPlugin.ConnectionVoice voice;
+ private void connectionTone(boolean up){if(voice!=null)voice.announce(up?"Pulsador SOS Bluetooth conectado":"Pulsador SOS Bluetooth desconectado. Utilizá otro medio para solicitar ayuda.");if(!SosDevicesPlugin.alertPrefs(this).getBoolean("tones",true))return;long now=android.os.SystemClock.elapsedRealtime();if(lastTone!=0&&now-lastTone<3000)return;lastTone=now;try{android.media.ToneGenerator tone=new android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION,65);tone.startTone(up?android.media.ToneGenerator.TONE_PROP_ACK:android.media.ToneGenerator.TONE_PROP_NACK,250);new Handler(Looper.getMainLooper()).postDelayed(tone::release,400);}catch(Exception ignored){}}
  private volatile boolean connected;
  private final Handler reconnectHandler=new Handler(Looper.getMainLooper());
  private boolean stopping=false;
@@ -26,7 +27,7 @@ public final class FlicMonitorService extends Service {
  Notification n=new Notification.Builder(this,"emp_flic_monitor").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("EMP — Pulsador Bluetooth").setContentText(message).setOngoing(true).setContentIntent(PendingIntent.getActivity(this,22,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT)).build();
  startForeground(ID,n);
  }
- @Override public void onCreate(){super.onCreate();getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("emp_flic_monitor","Supervisión Bluetooth",NotificationManager.IMPORTANCE_LOW));}
+ @Override public void onCreate(){super.onCreate();voice=new SosDevicesPlugin.ConnectionVoice(this);getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("emp_flic_monitor","Supervisión Bluetooth",NotificationManager.IMPORTANCE_LOW));}
  @Override public int onStartCommand(Intent intent,int flags,int id){
  if(button!=null)return START_NOT_STICKY;
  status("Iniciando conexión");
@@ -56,6 +57,6 @@ public final class FlicMonitorService extends Service {
  }catch(Exception e){stopSelf();}
  return START_NOT_STICKY;
  }
- @Override public void onDestroy(){stopping=true;reconnectHandler.removeCallbacksAndMessages(null);connected=false;if(sync!=null)sync.shutdownNow();if(button!=null){if(listener!=null)button.removeListener(listener);button.disconnectOrAbortPendingConnection();}if(journal!=null)journal.close();stopForeground(true);super.onDestroy();}
+ @Override public void onDestroy(){if(voice!=null)voice.close();stopping=true;reconnectHandler.removeCallbacksAndMessages(null);connected=false;if(sync!=null)sync.shutdownNow();if(button!=null){if(listener!=null)button.removeListener(listener);button.disconnectOrAbortPendingConnection();}if(journal!=null)journal.close();stopForeground(true);super.onDestroy();}
  @Override public IBinder onBind(Intent i){return null;}
 }
