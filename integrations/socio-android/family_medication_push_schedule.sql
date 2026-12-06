@@ -1,0 +1,1 @@
+select cron.schedule('emp-family-medication-push','* * * * *',$job$select emp_family_private.scan_medication_push();$job$);
