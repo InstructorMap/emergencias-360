@@ -693,11 +693,8 @@
       if (!state.connected || !state.supabase) throw new Error('Supabase no configurado.');
       const t = String(token || '').trim();
       if (!t) return null;
-      const { data } = await state.supabase
-        .from('profiles')
-        .select('nombre, dni, plan, carnet_status, carnet_valid_until, carnet_token')
-        .eq('carnet_token', t)
-        .maybeSingle();
+      if(!/^[0-9a-f-]{36}$/i.test(t))return null;
+      const { data } = await state.supabase.rpc('emp_public_carnet_lookup',{p_token:t});
       if (!data) return null;
       const effective = (data.carnet_status === 'suspendido') ? 'suspendido'
         : (data.carnet_valid_until && new Date(data.carnet_valid_until).getTime() > Date.now()) ? 'activo' : 'vencido';
@@ -718,17 +715,11 @@
       if (!state.connected || !state.supabase) throw new Error('Supabase no configurado.');
       const t = String(token || '').trim();
       if (!t) return null;
-      const { data } = await state.supabase
-        .from('profiles')
-        .select('id, nombre, dni, plan, telefono, grupo_sanguineo, alergias, patologias, contacto, pulsera_status, home_address, family_group')
-        .eq('pulsera_token', t)
-        .maybeSingle();
+      if(!/^[0-9a-f-]{36}$/i.test(t))return null;
+      const { data } = await state.supabase.rpc('emp_public_pulsera_lookup',{p_token:t});
       if (!data) return null;
-      const { data: meds } = await state.supabase
-        .from('medications')
-        .select('nombre, dosis, frecuencia, horarios, notas')
-        .eq('profile_id', data.id)
-        .eq('activo', true);
+      // Public token lookup deliberately excludes private medication records.
+      const meds=[];
       const effective = (data.pulsera_status === 'activo') ? 'activo' : 'inactivo';
       return {
         nombre: data.nombre,
