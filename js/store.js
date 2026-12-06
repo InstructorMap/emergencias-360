@@ -1311,6 +1311,7 @@
       const {data,error}=await state.supabase.from('emp_family_contacts').insert(record).select().single();
       if(error)throw new Error(error.message);return data;
     },
+    async setFamilyRequestPermission(id,enabled){requireUser();initSupabase();const {data,error}=await state.supabase.rpc('emp_family_set_request_permission',{p_contact:id,p_enabled:enabled===true});if(error||data!==true)throw error||Error('Permiso no confirmado');return true;},
     async setFamilyWifiPreference(id,enabled){
       requireUser();initSupabase();
       const {data,error}=await state.supabase.from('emp_family_contacts').update({aviso_tecnico_wifi:enabled===true,updated_at:new Date().toISOString()}).eq('id',id).eq('owner_user_id',state.user.id).eq('activo',true).select().single();
