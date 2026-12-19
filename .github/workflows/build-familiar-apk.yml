@@ -9,6 +9,8 @@ on:
       - 'familiar.html'
       - 'js/emp-family-portal.js'
       - 'css/family-ux.css'
+      - 'js/vida360-family.js'
+      - 'css/vida360-family.css'
       - 'assets/familiar/**'
   workflow_dispatch:
 
@@ -324,3 +326,4 @@ jobs:
           files: signed-release/EMP-red-familiar-release.apk
           draft: false
           prerelease: true
+

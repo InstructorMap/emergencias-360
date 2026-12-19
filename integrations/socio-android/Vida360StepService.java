@@ -9,6 +9,8 @@ import com.getcapacitor.JSObject;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.Calendar;
+import com.getcapacitor.JSArray;
 
 /** Opt-in sensor session; separate channel/service, no GPS, no network. */
 public class Vida360StepService extends Service implements SensorEventListener {
@@ -24,7 +26,16 @@ public class Vida360StepService extends Service implements SensorEventListener {
         SharedPreferences p=prefs(c,owner);String day=date();
         JSObject out=new JSObject();out.put("date",day);out.put("running",owner.equals(runningOwner));
         out.put("hasData",day.equals(p.getString("date","")));out.put("steps",day.equals(p.getString("date",""))?p.getLong("steps",0):0L);
-        out.put("observedAt",p.getLong("observedAt",0));return out;
+        out.put("observedAt",p.getLong("observedAt",0));
+        JSArray history=new JSArray(); Calendar calendar=Calendar.getInstance();
+        SimpleDateFormat format=new SimpleDateFormat("yyyy-MM-dd",Locale.US);
+        for(int i=0;i<31;i++){
+            String d=format.format(calendar.getTime());
+            long seen=p.getLong("seen:"+d,0);
+            if(seen>0){JSObject item=new JSObject();item.put("date",d);item.put("steps",p.getLong("steps:"+d,0));item.put("observedAt",seen);history.put(item);}
+            calendar.add(Calendar.DAY_OF_YEAR,-1);
+        }
+        out.put("history",history);return out;
     }
     public static synchronized void clear(Context c,String owner){if(owner.equals(runningOwner))runningOwner=null;prefs(c,owner).edit().clear().apply();}
     @Override public IBinder onBind(Intent intent){return null;}
@@ -63,8 +74,13 @@ public class Vida360StepService extends Service implements SensorEventListener {
             long total=today.equals(p.getString("date",""))?p.getLong("steps",0):0;
             // Baseline on start, reboot/reset, and calendar rollover; never attribute unknown steps.
             if(today.equals(lastDate)&&lastRaw>=0&&raw>=lastRaw)total+=raw-lastRaw;
-            lastRaw=raw;lastDate=today;
-            p.edit().putString("date",today).putLong("steps",total).putLong("observedAt",System.currentTimeMillis()).apply();
+            boolean newDay=!today.equals(lastDate);lastRaw=raw;lastDate=today;
+            long seen=System.currentTimeMillis();
+            SharedPreferences.Editor edit=p.edit().putString("date",today).putLong("steps",total).putLong("observedAt",seen).putLong("steps:"+today,total).putLong("seen:"+today,seen);
+            Calendar min=Calendar.getInstance();min.add(Calendar.DAY_OF_YEAR,-31);
+            String cutoff=new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(min.getTime());
+            if(newDay)for(String k:p.getAll().keySet())if((k.startsWith("seen:")||k.startsWith("steps:"))&&k.substring(k.indexOf(':')+1).compareTo(cutoff)<0)edit.remove(k);
+            edit.apply();
         }
     }
     @Override public void onAccuracyChanged(Sensor sensor,int accuracy){}

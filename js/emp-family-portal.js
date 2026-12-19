@@ -9,14 +9,14 @@ async function render(){
  const {data:{user},error}=await client.auth.getUser();
  auth.classList.toggle('hidden',!!user);app.classList.toggle('hidden',!user);
  placeThemeButton();
- if(!user){currentEvents=[];for(const id of ['linked','invitations','recentEvents','sosEvents','medEvents','assistEvents'])$(id).replaceChildren();$('linkedCount').textContent=$('newCount').textContent='0';$('familySOSCount').hidden=true;$('familyUrgentBanner').hidden=true;resetServiceAccount();resetNotifications();if(error)msg('authMessage','Iniciá sesión para continuar.');return;}
+ if(!user){window.Vida360Family?.clear();currentEvents=[];for(const id of ['linked','invitations','recentEvents','sosEvents','medEvents','assistEvents'])$(id).replaceChildren();$('linkedCount').textContent=$('newCount').textContent='0';$('familySOSCount').hidden=true;$('familyUrgentBanner').hidden=true;resetServiceAccount();resetNotifications();if(error)msg('authMessage','Iniciá sesión para continuar.');return;}
  $('currentEmail').textContent=user.email||'Cuenta familiar';
  await refresh();
  if(native&&nativeUser!==user.id)await registerNative();
 }
 let currentEvents=[];
 const native=!!window.Capacitor?.isNativePlatform?.();
-let nativeBusy=false, nativeToken=null, nativeUser=null, nativeBound=false;
+let nativeBusy=false, nativeToken=null, nativeUser=null, nativeBound=false,vidaDeviceRefreshed=0;
 async function registerNative(){
  if(!native||nativeBusy)return;
  nativeBusy=true;
@@ -28,17 +28,18 @@ async function registerNative(){
  await ln.createChannel({id:'emp_sos_channel',name:'Alertas familiares EMP',importance:5,visibility:0,vibration:true});
  await ln.createChannel({id:'emp_assistance_channel',name:'Seguimiento asistencial EMP',importance:4,visibility:0,vibration:true});
  await ln.createChannel({id:'emp_medication_channel',name:'Medicación sin confirmar EMP',importance:4,visibility:0,vibration:true});
- const save=async(token)=>{const {data:{user:u}}=await client.auth.getUser();if(!u||!token||u.id!==user.id)throw Error('Sesión modificada o token no disponible.');const {error}=await client.from('device_tokens').upsert({user_id:u.id,token,platform:'android-family',updated_at:new Date().toISOString()},{onConflict:'user_id,token'});if(error)throw error;nativeToken=token;nativeUser=u.id;};
+ await ln.createChannel({id:'emp_vida360_family',name:'Vida 360 · Resumen diario',importance:3,visibility:-1,vibration:false});
+ const save=async(token)=>{const {data:{user:u}}=await client.auth.getUser();if(!u||!token||u.id!==user.id)throw Error('Sesión modificada o token no disponible.');const {error}=await client.from('device_tokens').upsert({user_id:u.id,token,platform:'android-family',updated_at:new Date().toISOString()},{onConflict:'user_id,token'});if(error)throw error;nativeToken=token;nativeUser=u.id;try{await client.rpc('vida360_register_device',{p_token:token});}catch(_){};};
  await save((await fm.getToken()).token);
  if(!nativeBound){
  await fm.addListener('tokenReceived',()=>{if(!nativeBusy)registerNative();});
- await fm.addListener('notificationReceived',async e=>{const n=e.notification||{},d=n.data||e.data||{},kind=d.kind==='ASISTENCIA'?'ASISTENCIA':d.kind==='MEDICACION'?'MEDICACION':'SOS';const {data:{user:u}}=await client.auth.getUser();if(!u||u.id!==nativeUser)return;await ln.schedule({notifications:[{id:Math.floor(Math.random()*2000000000)+1,title:n.title||'EMP Red Familiar',body:n.body||'Tenés un nuevo aviso familiar.',channelId:kind==='ASISTENCIA'?'emp_assistance_channel':kind==='MEDICACION'?'emp_medication_channel':'emp_sos_channel',extra:{kind}}]});await refresh();});
- function openNotice(d){document.querySelector(d?.kind==='ASISTENCIA'?'[data-section=asistencia]':d?.kind==='MEDICACION'?'[data-section=medicacion]':'[data-section=alertas]').click();refresh();}
+ await fm.addListener('notificationReceived',async e=>{const n=e.notification||{},d=n.data||e.data||{},kind=d.kind==='VIDA360'?'VIDA360':d.kind==='ASISTENCIA'?'ASISTENCIA':d.kind==='MEDICACION'?'MEDICACION':'SOS';const {data:{user:u}}=await client.auth.getUser();if(!u||u.id!==nativeUser)return;await ln.schedule({notifications:[{id:Math.floor(Math.random()*2000000000)+1,title:n.title||'EMP Red Familiar',body:n.body||'Tenés un nuevo aviso familiar.',channelId:kind==='VIDA360'?'emp_vida360_family':kind==='ASISTENCIA'?'emp_assistance_channel':kind==='MEDICACION'?'emp_medication_channel':'emp_sos_channel',extra:{kind}}]});await refresh();});
+ function openNotice(d){document.querySelector(d?.kind==='VIDA360'?'[data-section=vida360]':d?.kind==='ASISTENCIA'?'[data-section=asistencia]':d?.kind==='MEDICACION'?'[data-section=medicacion]':'[data-section=alertas]').click();refresh();}
  await fm.addListener('notificationActionPerformed',e=>openNotice(e.notification?.data||e.data));
  await ln.addListener('localNotificationActionPerformed',e=>openNotice(e.notification?.extra));
  nativeBound=true;
  }
- notificationStatus('Teléfono registrado para avisos SOS, medicación y seguimiento asistencial. La entrega push requiere conexión y permisos de Android.');
+ notificationStatus('Teléfono registrado para avisos SOS, medicación, asistencia y Vida 360. La entrega push requiere conexión y permisos de Android.');
  }catch(e){notificationStatus('No se pudo activar: '+e.message);}finally{nativeBusy=false;}
 }
 if(native){for(const id of ['registerFamilyPush','testFamilyPush','diagnoseFamilyNotifications'])$(id).hidden=true;notificationStatus('Activá los avisos de emergencia en este teléfono.');}
@@ -205,6 +206,7 @@ async function refresh(){
  msg('appMessage','Actualizando información...');
  try{
   const {data:{user:refreshUser}}=await client.auth.getUser();if(!refreshUser)return;
+  if(!document.querySelector('[data-view=vida360]')?.classList.contains('hidden'))void window.Vida360Family?.refresh(client,refreshUser.id);
   const [{data:inv,error:ie},{data:feed,error:fe},{data:due,error:de}]=await Promise.all([
    client.rpc('emp_family_my_invitations'),client.rpc('emp_family_feed'),client.rpc('emp_family_medication_due')
   ]);
@@ -244,6 +246,7 @@ async function refresh(){
   renderEvents('assistEvents',currentEvents.filter(e=>e.tipo==='ASISTENCIA'),'No hay solicitudes de asistencia recientes.');
   const {data:{user:notificationUser}}=await client.auth.getUser();
   if(notificationUser&&!native)checkNotifications(currentEvents,notificationUser.id);
+  if(native&&nativeToken&&notificationUser?.id===nativeUser&&Date.now()-vidaDeviceRefreshed>86400000){vidaDeviceRefreshed=Date.now();void client.rpc('vida360_register_device',{p_token:nativeToken});}
   msg('appMessage','');const health=$('familyConnectionState');health.dataset.state='ok';health.textContent='Información actualizada · '+new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
  }catch(e){msg('appMessage','No se pudieron actualizar los datos: '+e.message);const health=$('familyConnectionState');health.dataset.state='error';health.textContent='Sin actualización confirmada. Los datos visibles pueden estar desactualizados.';}finally{familyRefreshBusy=false;}
 }
@@ -251,6 +254,7 @@ document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{
  const target=b.dataset.section;
  document.querySelectorAll('[data-section]').forEach(x=>{x.classList.toggle('active',x===b);if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});
  document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('hidden',x.dataset.view!==target));
+ if(target==='vida360')void client.auth.getUser().then(({data:{user}})=>{if(user)window.Vida360Family?.refresh(client,user.id);});else window.Vida360Family?.clear();
  window.scrollTo({top:0,behavior:'smooth'});
 });
 document.querySelectorAll('[data-quick-service]').forEach(b=>b.onclick=()=>{quickKind=b.dataset.quickService;document.querySelector('[data-section=asistencia]').click();updateServiceAccess();if(quickKind)servicePerson.focus();refreshServices();});
