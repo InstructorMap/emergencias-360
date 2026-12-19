@@ -64,6 +64,16 @@ public class SocioAccessibilityPlugin extends Plugin {
  if(call!=null){if(error!=null)call.reject(error);else{JSObject out=new JSObject();out.put("text",text);call.resolve(out);}}
  }
  private void cancelVoice(){if(permissionPending!=null){PluginCall call=permissionPending;permissionPending=null;call.reject("Escucha cancelada");}finishVoice(null,"Escucha cancelada");}
+ @PluginMethod public void openDialer(PluginCall call){
+ String number=call.getString("number","");
+ if(!number.matches("(107|911|100|\\+?[0-9]{6,15})")){call.reject("Número no válido");return;}
+ getActivity().runOnUiThread(()->{
+  try{
+   android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_DIAL,android.net.Uri.fromParts("tel",number,null));
+   getActivity().startActivity(intent);call.resolve();
+  }catch(Exception e){call.reject("No hay un marcador telefónico disponible");}
+ });
+ }
  @PluginMethod public void cancelListen(PluginCall call){getActivity().runOnUiThread(()->{cancelVoice();call.resolve();});}
  private TextToSpeech engine;
  private boolean ready=false;

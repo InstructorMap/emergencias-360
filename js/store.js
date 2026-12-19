@@ -911,6 +911,13 @@
 
     async createSOSIncident(payload) {
       const p = payload || {};
+      // Compañía 360 exige persistencia real: nunca tratar una copia local como recepción.
+      if (p.requireServer === true) {
+        requireUser();
+        if (!state.supabase || !state.user?.id || !navigator.onLine || state.profile?.role !== 'socio' || state.profile?.mustChangePassword) {
+          throw new Error('No se puede confirmar recepción de Central. Usá las opciones telefónicas.');
+        }
+      }
       const dni = p.profileDni || (state.profile && state.profile.dni) || null;
       const baseId = p.baseId || (state.profile && state.profile.baseId) || state.context.activeBaseId || 'DOLORES';
       const id = uid('inc');
@@ -942,6 +949,7 @@
         if (channel) channel.postMessage({ type: 'STATE_CHANGED', ts: Date.now() });
         return mapped;
       } else {
+        if (p.requireServer === true) throw new Error('Sin conexión con Central. Usá las opciones telefónicas.');
         const mapped = mapIncidentFromDB({ ...record, created_at: nowISO() });
         state.incidents.unshift(mapped);
         state.myIncidents.unshift(mapped);

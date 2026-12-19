@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 24
       - name: Validate Vida 360 logic
-        run: node --test tests/vida360.test.cjs tests/vida360-games.test.cjs tests/vida360-mount.test.cjs tests/vida360-music.test.cjs tests/compania360.test.cjs tests/compania360-gateway.test.mjs
+        run: node --test tests/vida360.test.cjs tests/vida360-games.test.cjs tests/vida360-mount.test.cjs tests/vida360-music.test.cjs tests/compania360.test.cjs tests/compania360-sos.test.cjs tests/compania360-gateway.test.mjs
       - name: Validate Vida 360 UI in headless Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/vida-ui" playwright@1.51.1
@@ -346,6 +346,8 @@ jobs:
           unzip -p "$APK" assets/public/index.html | cmp - www/index.html
           unzip -p "$APK" assets/public/socio.html | cmp - www/socio.html
           grep -Fq 'id="btnSOSInicio"' www/socio.html
+          grep -Fq 'id="c360ConfirmSOS"' www/socio.html
+          unzip -p "$APK" assets/public/js/compania360.js | cmp - www/js/compania360.js
           TOOLS=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           test -n "$TOOLS"
           mkdir -p signed-release
