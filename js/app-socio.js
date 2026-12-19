@@ -410,6 +410,7 @@
     btn.addEventListener('click', async () => {
       if (!confirm('¿Cerrar sesión?')) return;
       await runLoading(btn, async () => {
+        await window.Compania360?.beforeLogout();
         await window.Vida360?.beforeLogout();
         await Store.logout();
         location.reload();
@@ -645,18 +646,49 @@
     btn.addEventListener('touchcancel', () => cancelHold(false, btnId));
   }
 
+  function initCompanionSOS() {
+    const btn = document.getElementById('c360ConfirmSOS');
+    if (!btn) return;
+    const status = document.getElementById('c360DispatchStatus');
+    btn.addEventListener('click', e => {
+      // Only a real touch/click/keyboard activation may enter the confirmation step.
+      const profile = Store.getActiveProfile();
+      const owner = Store.getUser()?.id;
+      if (!e.isTrusted || !owner || !Store.isLoggedIn() || profile?.role !== 'socio' || profile.mustChangePassword ||
+          document.hidden || document.getElementById('tab-compania360')?.hidden) return;
+      if (sosFired || holdTimer || btn.disabled) { if (status) status.textContent = 'Ya hay un envío en curso. Consultá su estado.'; return; }
+      if (!navigator.onLine) { if (status) status.textContent = 'Sin conexión: no se envió la alerta. Usá las llamadas.'; return; }
+      window.Compania360?.pauseForAssistance();
+      const locationNotice = currentLocation || manualAddress ? ' Se adjuntará la ubicación o referencia registrada; verificá que siga siendo correcta.' : ' No hay GPS ni dirección capturados; informá tu ubicación a Central cuando puedas.';
+      if (!window.confirm('¿Enviar ahora una alerta SOS REAL a Central EMP?'+locationNotice)) {
+        if (status && Store.getUser()?.id === owner) status.textContent = 'Cancelado: no se envió una nueva alerta.';
+        return;
+      }
+      if (Store.getUser()?.id !== owner || !Store.isLoggedIn() || sosFired || document.hidden || document.getElementById('tab-compania360')?.hidden) return;
+      sosFired = true;
+      if (status) status.textContent = 'Enviando alerta. Aguardá la confirmación del servidor; si no llega, llamá por teléfono.';
+      void fireSOS('c360ConfirmSOS');
+    });
+  }
+
   async function fireSOS(triggerBtnId) {
+    const companion = triggerBtnId === 'c360ConfirmSOS';
+    const owner = Store.getUser()?.id;
+    const status = document.getElementById('c360DispatchStatus');
+    const report = text => { if (companion && status && Store.getUser()?.id === owner) status.textContent = text; };
     // C2: SOS requiere internet. Si está offline, toast con teléfonos.
     if (!onlineOrToast()) {
       setSOSVisual('error');
       sosFired = false;
       setProgress(0, 'btnSOS');
       setProgress(0, 'btnSOSInicio');
+      report('Sin conexión: no se envió la alerta. Usá las llamadas.');
       return;
     }
     setSOSVisual('enviando');
     const activeProfile = Store.getActiveProfile();
     const triggerBtn = document.getElementById(triggerBtnId || 'btnSOS');
+    let persisted = null;
     try {
       const incident = await runLoading(triggerBtn, async () => {
         return await Store.createSOSIncident({
@@ -664,10 +696,15 @@
           manualAddress: manualAddress,
           profileDni: activeProfile ? activeProfile.dni : null,
           b2bEstablishmentId: b2bContext ? b2bContext.id : null,
-          detail: b2bContext ? ('Ingreso B2B: ' + b2bContext.name) : 'Alerta SOS emitida por socio.'
+          requireServer: companion,
+          detail: companion ? 'Alerta SOS confirmada por socio desde Compañía 360.' : b2bContext ? ('Ingreso B2B: ' + b2bContext.name) : 'Alerta SOS emitida por socio.'
         });
       }, 'Emitiendo SOS…');
 
+      if (!incident?.id) throw new Error('No se confirmó el registro de la alerta');
+      persisted = incident;
+      if (companion && Store.getUser()?.id !== owner) { sosFired = false; return; }
+      if (companion) report('Alerta registrada en servidor. Aguardando confirmación de Central.');
       setSOSVisual('confirmado');
       currentIncident = incident;
       renderIncident(incident);
@@ -684,10 +721,18 @@
 
       setTimeout(() => { setProgress(0, 'btnSOS'); setProgress(0, 'btnSOSInicio'); sosFired = false; setSOSVisual('reposo'); }, 2500);
     } catch (err) {
-      setSOSVisual('error');
-      setTimeout(() => setSOSVisual('reposo'), 4000);
-      toast('Error al emitir SOS: ' + fmtErr(err));
-      sosFired = false;
+      if (persisted) {
+        report('Alerta registrada en servidor; no se pudo actualizar la notificación. Consultá el estado o llamá a EMP.');
+        toast('Alerta registrada; no se pudo actualizar la notificación.');
+        setSOSVisual('confirmado');
+        setTimeout(() => { sosFired = false; setSOSVisual('reposo'); }, 2500);
+      } else {
+        setSOSVisual('error');
+        setTimeout(() => setSOSVisual('reposo'), 4000);
+        report('No se confirmó la recepción de la alerta. No asumas que fue recibida; llamá por teléfono.');
+        toast('Error al emitir SOS: ' + fmtErr(err));
+        sosFired = false;
+      }
     }
   }
 
@@ -1519,6 +1564,7 @@
     initGPS();
     initSOSButton('btnSOS');
     initSOSButton('btnSOSInicio');
+    initCompanionSOS();
     initIncidentSubscription();
     initFichaForm();
     initMedicacionForm();
