@@ -1,0 +1,71 @@
+name: Verify signed ACSA upgrade on Android 13
+on:
+  push:
+    branches: [acsa-institutional-0.4.1]
+    paths:
+      - '.github/workflows/acsa-verify-update-041.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android-update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: acsa-0.4.0-institutional-release
+          github-token: ${{ github.token }}
+          run-id: 50349866767
+          path: old
+      - uses: actions/download-artifact@v4
+        with:
+          name: acsa-0.4.1-institutional-release
+          github-token: ${{ github.token }}
+          run-id: 50420693884
+          path: current
+      - name: Verify and install both signed releases in order on Android 13
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'f4dedb4102484519471d3e7786bfa2ff39007d9e67d86e6ce78c0caa574457b6  old/ACSA-0.4.0-release.apk' | sha256sum -c -
+          (cd current && sha256sum -c ACSA-0.4.1-release.sha256)
+          echo '60088dde6a8ac44eeee2996300295b3cc87fe61f6185a2571ea044c0baa4efaa  current/ACSA-0.4.1-release.apk' | sha256sum -c -
+          cmp old/ACSA-signing-certificate.sha256 current/ACSA-signing-certificate.sha256
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          test -c /dev/kvm
+          if [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          sdkmanager --install "emulator" "platform-tools" "system-images;android-33;google_apis;x86_64" >/dev/null
+          export ANDROID_USER_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name acsa33 --path "$ANDROID_AVD_HOME/acsa33.avd" --device pixel_4 -k "system-images;android-33;google_apis;x86_64"
+          test -f "$ANDROID_AVD_HOME/acsa33.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\npath.rel=avd/acsa33.avd\ntarget=android-33\n' "$ANDROID_AVD_HOME/acsa33.avd" > "$ANDROID_AVD_HOME/acsa33.ini"
+          emulator -list-avds
+          adb start-server
+          emulator -avd acsa33 -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -camera-back none -camera-front none -memory 2560 -cores 2 >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'adb emu kill || true' EXIT
+          for i in $(seq 1 90); do
+            if ! kill -0 "$emulator_pid"; then tail -30 "$RUNNER_TEMP/emulator.log"; exit 1; fi
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ]; then break; fi
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 || { tail -30 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          adb shell input keyevent 82
+          adb shell getprop ro.build.version.release
+          app=ar.com.acsaedu.app
+          adb install old/ACSA-0.4.0-release.apk
+          adb shell dumpsys package "$app" | grep -F 'versionName=0.4.0'
+          adb install -r current/ACSA-0.4.1-release.apk
+          adb shell dumpsys package "$app" | grep -F 'versionName=0.4.1'
+          adb shell am start -W -n "$app/.MainActivity" | tee "$RUNNER_TEMP/launch.txt"
+          grep -F 'Status: ok' "$RUNNER_TEMP/launch.txt"
+          sleep 8
+          adb shell pidof "$app"
+          adb shell dumpsys activity activities | grep -E "(mResumedActivity|topResumedActivity).*ar.com.acsaedu.app"
+          if adb logcat -b crash -d | grep -F 'Process: ar.com.acsaedu.app,'; then exit 1; fi
+          echo "Android 13: signed in-place update and main activity launch OK."
