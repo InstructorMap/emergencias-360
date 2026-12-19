@@ -126,3 +126,40 @@ body.vida360-screen-active #empAccessibilityToggle{display:none!important}
 #vida360 .v360-tone.selected{outline:5px solid #eaf5ff;background:#fff4c4!important;color:#163b60!important}
 #vida360 .v360-game-message{min-height:2.8em;font-size:1rem}
 @media(max-width:350px){#vida360 .v360-playing{padding:6px!important}#vida360 .v360-cell{font-size:.9rem}#vida360 .v360-sol-stock,#vida360 .v360-sol-table{gap:2px}#vida360 .v360-playing-card{font-size:.8rem!important}}
+
+/* Vida 360 · eight renewed games. Original high-contrast visual design. */
+#vida360 .v360-play-settings{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#vida360 .v360-play-settings>label{flex:1 1 140px;min-width:0}
+#vida360 .v360-play-settings>.v360-action{flex:1 1 120px;margin:0;min-height:48px}
+#vida360 .v360-game-score{font-weight:800;padding:8px 10px;margin:3px 0 8px;border-radius:8px;background:var(--e-surface,#e5eef9);border:1px solid var(--e-border,#aac0d8)}
+#vida360 .v360-jigsaw-board{gap:0!important;background:#315579;border:2px solid #89a4bb;border-radius:9px;padding:13px;overflow:hidden;max-width:100%;isolation:isolate}
+#vida360 .v360-jigsaw-slot{position:relative;aspect-ratio:1;border:1px dashed #8faec6;background:#1b3c57;min-width:0;padding:0;overflow:visible;z-index:0}
+#vida360 .v360-jigsaw-slot.placed{z-index:2;opacity:1!important;border-color:transparent}
+#vida360 .v360-jigsaw-slot.hint{outline:3px solid #ffcb4a;outline-offset:-3px;background:#77591c}
+#vida360 .v360-jigsaw-slot canvas{position:absolute;left:-20%;top:-20%;width:140%;height:140%;pointer-events:none}
+#vida360 .v360-jigsaw-tray{gap:5px;background:var(--e-surface,#e6eef6);padding:7px;border-radius:10px}
+#vida360 .v360-jigsaw-piece{aspect-ratio:1;min-height:52px;min-width:0;border-radius:7px;border:2px solid var(--e-border,#adc2d6);background:#244666;touch-action:none;padding:0}
+#vida360 .v360-jigsaw-piece canvas{display:block;width:100%;height:auto;pointer-events:none}
+#vida360 .v360-jigsaw-piece.selected{border:3px solid #ffca53;background:#92671c}
+#vida360 .v360-domino-tile{border-radius:9px;padding:3px!important;width:59px;min-height:96px;background:linear-gradient(145deg,#fffdf3,#e7dbc1)!important;color:#142b3e}
+#vida360 .v360-domino-tile .v360-pips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,1fr);gap:3px;aspect-ratio:1;padding:5px!important;align-items:center;justify-items:center}
+#vida360 .v360-domino-tile .v360-pips>i{display:block;width:100%;aspect-ratio:1;max-width:8px;border-radius:50%}
+#vida360 .v360-domino-tile .v360-pips>i.pip{background:#162c3d;box-shadow:inset 0 1px 1px #0008}
+#vida360 .v360-domino-chain{background:#285947;border-color:#7ba392}
+#vida360 .v360-domino-chain strong{color:#fff}
+#vida360 .v360-domino-chain .v360-domino-tile{width:46px;min-height:78px;opacity:1}
+#vida360 .v360-playing-card .v360-rank{display:block;text-align:left;padding-left:2px}
+#vida360 .v360-playing-card .v360-suit{display:block;text-align:center;font-size:1.3em;line-height:1}
+#vida360 .v360-sol-col .v360-playing-card{min-height:60px!important;margin-bottom:-14px}
+#vida360 .v360-cascade{width:min(100%,270px);margin:0 auto;gap:2px;border:2px solid #5f839f}
+#vida360 .v360-block{aspect-ratio:1.2;border-radius:5px;background:#294159;border:1px solid #4f6882;font-size:1.1rem}
+#vida360 .v360-block.b5{background:#7947ab}
+#vida360 .v360-next-preview{display:flex;align-items:center;justify-content:center;gap:14px}
+#vida360 .v360-next-block{max-width:125px;gap:2px}
+#vida360 .v360-next-block .b0{background:transparent;border:0}
+#vida360 .v360-next-block .v360-block{font-size:.75rem}
+#vida360 .v360-game-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#vida360 .v360-block:not(.b0){box-shadow:inset 0 2px 1px #fff5,inset 0 -2px 1px #0003}
+#vida360 .v360-word-board{touch-action:none}
+#vida360 .v360-memory .v360-photo-cell{transition:background .12s,border-color .12s}
+@media(prefers-reduced-motion:reduce){#vida360 .v360-photo-cell{transition:none}}

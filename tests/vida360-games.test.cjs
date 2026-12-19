@@ -19,10 +19,19 @@ test('memoria permite parejas, oculta fallos y conserva estado serializado',()=>
  assert.equal(E.memoryFlip(s,a),'open');assert.equal(E.memoryFlip(s,b),'different');assert.equal(E.memoryFlip(s,2),'locked');E.memoryHide(s);assert.deepEqual(s.open,[]);
  const pair=s.cards.findIndex((x,i)=>i!==a&&x===s.cards[a]);E.memoryFlip(s,a);assert.equal(E.memoryFlip(s,pair),'match');assert.equal(JSON.parse(JSON.stringify(s)).matched.length,2);
 });
-test('puzzle con foto rechaza movimiento no adyacente y permite completar el tablero',()=>{
- const s={n:3,cells:[0,1,2,3,4,5,6,-1,7],photo:'amanecer'};
- assert.equal(E.slide(s,0),false);assert.equal(E.slide(s,8),true);assert.equal(E.puzzleWon(s),true);
- const generated=E.puzzle(2);assert.equal(generated.cells.length,16);assert.equal(new Set(generated.cells).size,16);
+test('Headbreaker: piezas reales con bordes complementarios y colocación correcta en los tres niveles',()=>{
+ for(const level of [1,2,3]){
+  const s=E.puzzle(level);assert.equal(s.n,level+1);assert.equal(s.pieces.length,s.n*s.n);
+  const inverse=x=>x==='T'?'S':x==='S'?'T':'-';
+  for(let i=0;i<s.pieces.length;i++){
+   const p=s.pieces[i];
+   if(i%s.n<s.n-1)assert.equal(inverse(p[0]),s.pieces[i+1][2]);else assert.equal(p[0],'-');
+   if(i<s.pieces.length-s.n)assert.equal(inverse(p[1]),s.pieces[i+s.n][3]);else assert.equal(p[1],'-');
+  }
+  assert.equal(E.puzzlePlace(s,0,1),false);
+  for(const i of s.order)assert.equal(E.puzzlePlace(s,i,i),true);
+  assert.equal(E.puzzleWon(s),true);assert.equal(E.puzzlePlace(s,0,0),false);
+ }
 });
 test('dominó doble seis: 28 fichas, extremos orientados, turno y victoria',()=>{
  const s=E.domino();assert.equal(s.human.length+s.bot.length+s.stock.length,28);
@@ -41,10 +50,24 @@ test('solitario tradicional: 52 cartas, 7 columnas, reglas alternas, rey en espa
  assert.equal(E.solMove(f,{zone:'waste'},{zone:'foundation',suit:'S'}),true);
  assert.equal(f.foundations.S.length,1);
 });
-test('bloques originales: pares caen, se frenan, combinaciones de tres desaparecen',()=>{
- const s=E.blocks(1);assert.equal(s.active.parts.length,2);const y=s.active.y;E.blockStep(s);assert.equal(s.active.y,y+1);
- const b=Array.from({length:4},()=>Array(6).fill(0));b[3]=[1,1,1,2,0,0];const removed=E.blockClear(b);assert.equal(removed,3);assert.deepEqual(b[3],[0,0,0,2,0,0]);
+test('Bloques 360: colisiones, rotación, caída y eliminación de filas',()=>{
+ const s=E.blocks(1);assert.equal(s.board.length,12);assert.ok(s.board.every(r=>r.length===7));const y=s.active.y;assert.ok(E.blockStep(s));assert.equal(s.active.y,y+1);assert.ok(E.blockRotate(s));
+ const b=Array.from({length:4},()=>Array(7).fill(0));b[3]=[1,1,1,2,2,3,3];b[2][2]=4;assert.equal(E.blockClear(b),1);assert.deepEqual(b[3],[0,0,4,0,0,0,0]);
  const f=E.blocks(1);f.active.x=0;assert.equal(E.blockMove(f,-1),false);assert.ok(E.blockDrop(f));assert.ok(f.board.flat().some(Boolean)||f.score>0);
+});
+test('tres dificultades reales de Sudoku, sopa y memoria; generación sin palabras perdidas',()=>{
+ for(let level=1;level<=3;level++)for(let i=0;i<3;i++){
+  const s=E.sudoku(level);assert.equal(E.countSudoku(s.cells),1);assert.equal(s.given.filter(Boolean).length,[46,39,33][level-1]);
+  const w=E.wordSearch(level);assert.equal(w.n,[8,10,12][level-1]);for(const word of w.words)assert.equal(word.path.map(j=>w.cells[j]).join(''),word.word);
+  const m=E.memory(level);assert.equal(m.cards.length,[12,16,20][level-1]);
+ }
+});
+test('solitario: robar tres en desafío y deshacer sin perder cartas',()=>{
+ const s=E.solitaire(3),count=s.stock.length;assert.equal(E.solDraw(s),true);assert.equal(s.waste.length,3);assert.equal(s.stock.length,count-3);assert.equal(E.solUndo(s),true);assert.equal(s.stock.length,count);assert.equal(s.waste.length,0);
+});
+test('Mahjong: ayuda y deshacer mantienen tablero resoluble',()=>{
+ const s=E.mahjong(3);assert.ok(E.mahjongHints(s).length);const [a,b]=s.solution[0];assert.ok(E.mahjongMatch(s,a,b));assert.ok(E.mahjongUndo(s));assert.equal(s.tiles.filter(t=>t.removed).length,0);
+ for(const [x,y] of s.solution)assert.ok(E.mahjongMatch(s,x,y));
 });
 test('crucigrama cruza palabras, admite respuestas y verifica el tablero completo',()=>{
  const s=E.crossword(1);let overlaps=0;

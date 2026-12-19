@@ -25,7 +25,7 @@ const assets=process.env.VIDA_ASSETS||root;
   document.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>document.querySelectorAll('.tab-panel').forEach(p=>p.hidden=p.id!=='tab-'+b.dataset.target));
  });
  await page.addScriptTag({path:path.join(base,'js','vida360-core.js')});
- for(const f of ['vida360-game-engine','vida360-games'])await page.addScriptTag({path:path.join(root,'js',f+'.js')});
+ for(const f of ['vendor/vida360/sudoku','vendor/vida360/wordfind','vendor/vida360/headbreaker','vendor/vida360/adapted','vida360-game-engine','vida360-games'])await page.addScriptTag({path:path.join(root,'js',f+'.js')});
  await page.addScriptTag({path:path.join(root,'js/vida360.js')});
  await page.locator('#vida360Open').click();
  assert.equal(await page.locator('#tab-vida360').isVisible(),true);assert.equal(await page.locator('#tab-inicio').isVisible(),false);
@@ -49,14 +49,24 @@ const assets=process.env.VIDA_ASSETS||root;
  await page.locator('.v360-keypad button').nth(0).click();
  const expected=await page.evaluate(()=>JSON.parse(localStorage.getItem('emp-vida360-v1:a')).gameSessions.sudoku.state.cells);
  assert.equal(expected[pos],1);
+ await page.getByRole('button',{name:'Sonido: activado'}).click();
+ assert.equal(await page.getByRole('button',{name:'Sonido: apagado'}).getAttribute('aria-pressed'),'false');
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('emp-vida360-v1:a')).gameSound),false);
+
  await page.getByRole('button',{name:'Volver a mis juegos'}).click();
  await page.locator('.v360-game-tile').filter({hasText:'Sudoku'}).click();
  assert.equal(await page.locator('.v360-sudoku .v360-cell').nth(pos).innerText(),'1');
  await page.getByRole('button',{name:'Volver a mis juegos'}).click();
- for(const name of ['Sopa de letras','Bloques en cascada','Solitario clásico','Dominó clásico','Encuentra las parejas','Rompecabezas con fotos','Crucigrama','Mahjong solitario','Encuentra las diferencias','Cultura general','Cálculo mental','Memoria musical']){
+ for(const name of ['Sopa de letras','Bloques 360','Solitario clásico','Dominó clásico','Encuentra las parejas','Rompecabezas con fotos','Crucigrama','Mahjong solitario','Encuentra las diferencias','Cultura general','Cálculo mental','Memoria musical']){
    await page.locator('.v360-game-tile').filter({hasText:name}).click();
    assert.ok(await page.locator('.v360-arena button').count()>0,name);
    assert.equal(await page.locator('.v360-arena').isVisible(),true,name);
+   if(name==='Rompecabezas con fotos'){
+    const st=await page.evaluate(()=>JSON.parse(localStorage.getItem('emp-vida360-v1:a')).gameSessions.puzzle.state);
+    assert.ok(st.pieces.length>=4);await page.locator('[data-piece="'+st.order[0]+'"]').click();await page.locator('[data-slot="'+st.order[0]+'"]').click();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('emp-vida360-v1:a')).gameSessions.puzzle.state.placed.length),1);
+   }
+   if(name==='Bloques 360'){await page.getByRole('button',{name:'Bajar',exact:true}).click();assert.ok(await page.locator('.v360-next-preview').isVisible());}
    await page.getByRole('button',{name:'Volver a mis juegos'}).click();
  }
  await page.locator('.v360-game-tile').filter({hasText:'Cálculo mental'}).click();
