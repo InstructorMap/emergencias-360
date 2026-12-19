@@ -8,7 +8,27 @@ on:
   workflow_dispatch:
 
 jobs:
+  validate-vida360:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate Vida 360 logic
+        run: node --test tests/vida360.test.cjs tests/vida360-games.test.cjs
+      - name: Validate Vida 360 UI in headless Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/vida-ui" playwright@1.51.1
+          if command -v google-chrome >/dev/null; then
+            export CHROMIUM="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/vida-ui/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+          NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/vida360-presentation-smoke.cjs
+
   build:
+    needs: validate-vida360
     runs-on: ubuntu-latest
 
     permissions:
@@ -22,15 +42,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
-      - name: Validate Vida 360
-        run: node --test tests/vida360.test.cjs tests/vida360-games.test.cjs
-
-      - name: Validate Vida 360 UI in headless Chromium
-        run: |
-          npm install --prefix "$RUNNER_TEMP/vida-ui" playwright@1.51.1
-          "$RUNNER_TEMP/vida-ui/node_modules/.bin/playwright" install --with-deps chromium
-          NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/vida360-presentation-smoke.cjs
 
       - name: Setup Java JDK 21
         uses: actions/setup-java@v4
