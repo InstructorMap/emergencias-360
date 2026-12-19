@@ -410,6 +410,7 @@
     btn.addEventListener('click', async () => {
       if (!confirm('¿Cerrar sesión?')) return;
       await runLoading(btn, async () => {
+        await window.Compania360?.beforeLogout();
         await window.Vida360?.beforeLogout();
         await Store.logout();
         location.reload();
