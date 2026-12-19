@@ -1,0 +1,29 @@
+#vida360{--v-accent:#087d71;--v-card:var(--e-card,var(--e-surface,#fff));color:var(--e-text,#173b50);margin:16px 0}
+#vida360 [hidden]{display:none!important}
+#vida360 button,#vida360 input,#vida360 select,#vida360 a{min-height:48px;font-size:1rem}
+#vida360 button:focus-visible,#vida360 a:focus-visible,#vida360 input:focus-visible, #vida360 select:focus-visible{outline:3px solid #209f92;outline-offset:3px}
+#vida360 .v360-card{background:var(--v-card);color:var(--e-text,#173b50);border:1px solid var(--e-border,#b7cbd0);border-radius:18px;padding:16px;box-shadow:0 4px 14px #102c3810;margin:12px 0;min-width:0}
+#vida360 h2,#vida360 h3{margin:0 0 10px;font-size:1.25rem;line-height:1.35;color:inherit}
+#vida360 p{margin:6px 0 12px;line-height:1.45;overflow-wrap:anywhere}
+#vida360 .v360-launch{display:flex;align-items:center;gap:14px;text-align:left;width:100%;border:0;background:#087d71;color:white;padding:16px;border-radius:16px;font-weight:700}
+#vida360 .v360-launch strong{font-size:1.35rem;display:block}
+#vida360 .v360-launch span{font-weight:400;display:block}
+#vida360 .v360-launch .v360-icon{font-size:2rem}
+#vida360 .v360-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#vida360 .v360-tile,#vida360 .v360-action{border:1px solid var(--e-border,#b7cbd0);border-radius:12px;padding:10px;background:var(--v-card);color:inherit;line-height:1.25;font-weight:650;overflow-wrap:anywhere;cursor:pointer}
+#vida360 .v360-action{display:block;width:100%;margin:8px 0}
+#vida360 .v360-primary{background:#087d71;color:#fff;border-color:#087d71}
+#vida360 .v360-tile[aria-pressed=true]{background:#087d71;color:white;border-color:#087d71}
+#vida360 .v360-tile:disabled{opacity:.65;cursor:default}
+#vida360 .v360-tile span{display:block;font-size:1.8rem;margin-bottom:4px}
+#vida360 .v360-stat{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;margin:0}
+#vida360 progress{width:100%;height:14px;accent-color:#087d71}
+#vida360 details summary{padding:12px 0;font-weight:700;cursor:pointer}
+#vida360 label{display:block;margin:12px 0;font-weight:600}
+#vida360 label input:not([type=checkbox]),#vida360 label select{display:block;width:100%;padding:8px;margin-top:5px;border:1px solid var(--e-border,#b7cbd0);border-radius:8px;background:var(--v-card);color:inherit;box-sizing:border-box}
+#vida360 label input[type=checkbox]{min-height:auto;width:22px;height:22px;vertical-align:middle}
+#vida360 .v360-board{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:6px;margin:10px 0}
+#vida360 .v360-board .v360-tile{min-width:0;min-height:54px;padding:5px;font-size:1.16rem;text-align:center}
+#vida360 .v360-sequence{font-size:1.85rem;text-align:center;letter-spacing:3px}
+#vida360 .v360-game-message{min-height:3em}
+#vida360 .v360-small{font-size:.92rem;opacity:.88}

@@ -1,0 +1,83 @@
+/* Vida 360 — integración Socio. Datos privados de este dispositivo hasta entrega 2. */
+(function(){
+'use strict';
+const C=window.Vida360Core,G=window.Vida360Games,Store=window.E360Store,root=document.getElementById('vida360');if(!C||!G||!Store||!root)return;
+const launch=root.querySelector('#vida360Open'),panel=root.querySelector('#vida360Panel'),status=root.querySelector('#vida360Status'),body=root.querySelector('#vida360Body');
+let owner=null,state=null,cleanup=null,active=false,refreshing=false,notifyBusy=false;
+const P=()=>window.Capacitor?.Plugins?.Vida360Steps;
+const LN=()=>window.Capacitor?.Plugins?.LocalNotifications;
+const current=()=>Store.isLoggedIn()&&!Store.getActiveProfile()?.mustChangePassword?Store.getUser()?.id:null;
+const storeKey=id=>'emp-vida360-v1:'+id;
+const say=t=>status.textContent=t;
+function save(){if(!owner||owner!==current())return false;try{localStorage.setItem(storeKey(owner),JSON.stringify(state));return true;}catch(_){say('No se pudo guardar en este dispositivo.');return false;}}
+function load(id){try{const raw=JSON.parse(localStorage.getItem(storeKey(id))||'null');if(raw?.preferences&&raw.days)return raw;}catch(_){}return C.blank();}
+function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
+function button(text,fn,primary=false){const b=el('button',text,'v360-action'+(primary?' v360-primary':''));b.type='button';b.onclick=fn;return b;}
+function card(title){const n=el('section',null,'v360-card');n.append(el('h3',title));return n;}
+function label(text,input){const n=el('label',text);n.append(input);return n;}
+function input(type,value){const n=el('input');n.type=type;n.value=value??'';return n;}
+function progress(n,max){const p=el('progress');p.max=max;p.value=Math.min(n,max);p.setAttribute('aria-label',n+' de '+max);return p;}
+function gotoAccount(id){document.getElementById('nav-ficha')?.click();const group=document.getElementById(id);if(group){group.open=true;group.scrollIntoView({block:'start'});}}
+function resetGame(){if(cleanup){cleanup();cleanup=null;}}
+function syncSession(){const id=current();if(id===owner)return;if(owner){void cancelNotices().catch(()=>{});void P()?.stop().catch(()=>{});resetGame();panel.hidden=true;launch.setAttribute('aria-expanded','false');active=false;body.replaceChildren();}owner=id;state=id?load(id):null;root.hidden=!id;}
+const ids=Array.from({length:9},(_,i)=>-360100-i);
+async function cancelNotices(){const ln=LN();if(!ln)return;await ln.cancel({notifications:ids.map(id=>({id}))});}
+async function applyNotices(request=false){
+  const ln=LN();if(!ln)return 'Avisos en segundo plano disponibles en la APK Android.';
+  if(notifyBusy)return 'Hay una actualización de avisos en curso.';
+  notifyBusy=true;const who=owner;try{
+    await cancelNotices();if(!who||who!==current()||!state?.preferences.notifications)return 'Recordatorios desactivados.';
+    let perm=await ln.checkPermissions();if(perm.display!=='granted'&&request)perm=await ln.requestPermissions();
+    if(perm.display!=='granted')return 'Permiso de notificaciones no concedido.';
+    if(who!==current()||who!==owner)return 'Sesión finalizada.';
+    await ln.createChannel({id:'vida360_bienestar',name:'Vida 360 · Bienestar',importance:3,vibration:false,visibility:-1});
+    const p=state.preferences,list=p.waterTimes.map((time,i)=>({time,id:ids[i],body:'Si corresponde a tu rutina, hacé una pausa para hidratarte.'}));
+    if(p.moodTime)list.push({time:p.moodTime,id:ids[8],body:'¿Cómo te sentís hoy? Podés contárnoslo cuando quieras.'});
+    if(!list.length)return 'No hay horarios configurados.';
+    if(who!==current()||who!==owner)return 'Sesión finalizada.';
+    await ln.schedule({notifications:list.map(x=>{const [hour,minute]=x.time.split(':').map(Number);return {id:x.id,title:'EMP · Vida 360',body:x.body,channelId:'vida360_bienestar',schedule:{on:{hour,minute},repeats:true},autoCancel:true};})});
+    if(who!==current()||who!==owner){await cancelNotices();return 'Sesión finalizada.';}
+    const pending=await ln.getPending();const verified=list.every(x=>pending.notifications?.some(n=>n.id===x.id));
+    return verified?'Recordatorios programados. Android puede retrasarlos según su configuración.':'No se confirmó la programación completa.';
+  }catch(_){return 'No se pudieron programar los avisos. Revisá los permisos de Android.';}finally{notifyBusy=false;}
+}
+async function stopForLogout(){await Promise.allSettled([cancelNotices(),P()?.stop()]);}
+async function stepsSnapshot(){
+  if(refreshing||!owner||!P())return;refreshing=true;const who=owner;
+  try{const data=await P().snapshot({owner:who});if(who!==owner||who!==current()||!state)return;
+    const d=C.day(state);if(data.date===C.key(new Date())&&data.hasData){d.steps={count:data.steps,observedAt:data.observedAt,partial:true};save();}
+    const counter=body.querySelector('#vidaStepCount'),desc=body.querySelector('#vidaStepDesc'),meter=body.querySelector('#vidaStepMeter');
+    if(counter&&desc){counter.textContent=d.steps?d.steps.count.toLocaleString('es-AR')+' pasos':'Sin datos de pasos';desc.textContent=data.running?'Registro activo desde que se habilitó; los datos del día pueden ser parciales.':'Registro detenido o sensor no disponible; los datos del día pueden ser parciales.';if(meter){meter.replaceChildren();if(d.stepGoal&&d.steps)meter.append(progress(d.steps.count,d.stepGoal));}}
+  }catch(_){}finally{refreshing=false;}
+}
+function dashboard(){
+  if(!owner||owner!==current()||!state)return;resetGame();body.replaceChildren();const d=C.day(state),p=state.preferences;save();
+  const mood=card('¿Cómo te sentís hoy?'),moods=[['muy_bien','😊','Muy bien'],['bien','🙂','Bien'],['regular','😐','Regular'],['triste','😔','Triste'],['mal','😟','Mal']],mg=el('div',null,'v360-grid');
+  moods.forEach(([id,emoji,name])=>{const b=el('button',emoji+' '+name,'v360-tile');b.type='button';b.setAttribute('aria-pressed',String(d.mood===id));b.onclick=()=>{const now=C.day(state);now.mood=id;if(save()){say('Gracias por contarnos cómo te sentís.');mg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}};mg.append(b);});mood.append(mg,el('p','Opcional. Por ahora solo se guarda en este dispositivo. Si necesitás asistencia usá las opciones de atención de EMP.','v360-small'));
+  const steps=card('Mis pasos'),stat=el('p',d.steps?d.steps.count.toLocaleString('es-AR')+' pasos':'Sin datos de pasos','v360-stat');stat.id='vidaStepCount';const desc=el('p',P()?'Activá el registro si querés contar tus pasos.':'El sensor de pasos requiere la APK Android actualizada.','v360-small');desc.id='vidaStepDesc';const meter=el('div');meter.id='vidaStepMeter';if(d.stepGoal&&d.steps)meter.append(progress(d.steps.count,d.stepGoal));steps.append(stat,el('p',d.stepGoal?'Objetivo personal: '+d.stepGoal.toLocaleString('es-AR')+' pasos':'Sin objetivo configurado'),meter,desc);
+  if(P()){steps.append(button('Activar contador',async()=>{try{await P().start({owner});say('Contador solicitado. Esperá la primera lectura del sensor.');await stepsSnapshot();}catch(e){say(e.message||'No se pudo activar el contador.');}},true),button('Detener contador',async()=>{try{await P().stop();say('Contador detenido.');await stepsSnapshot();}catch(_){say('No se pudo detener.');}}));}
+  const water=card('Mis pausas de hidratación');water.append(el('p',d.waterTimes.length?d.water.length+' de '+d.waterTimes.length+' recordatorios confirmados':'Sin horarios configurados.'));if(d.waterTimes.length){water.append(progress(d.water.length,d.waterTimes.length));d.waterTimes.forEach(time=>{const b=button(time+(d.water.includes(time)?' · Confirmado':' · Confirmar'),()=>{const today=C.day(state);if(C.recordWater(today,time)&&save()){dashboard();say('Pausa registrada.');}});b.disabled=d.water.includes(time);water.append(b);});}water.append(el('p','Seguí tus indicaciones personales de hidratación. Las pausas no equivalen a un volumen de líquido.','v360-small'));
+  const med=card('Mi medicación');let doses=[];try{doses=Store.getDosesForDay(new Date().toISOString())||[];}catch(_){}med.append(el('p',doses.length?doses.filter(x=>x.status==='tomada').length+' de '+doses.length+' dosis confirmadas hoy':'No hay dosis registradas para hoy.'),button('Abrir mi medicación',()=>gotoAccount('account-med')));
+  const games=card('Mis juegos');games.append(el('p',d.games.length+' actividades diferentes completadas hoy'+(d.gameGoal?' · Objetivo: '+d.gameGoal:'')));if(d.gameGoal)games.append(progress(d.games.length,d.gameGoal));if(d.games.length)games.append(el('p','🏅 Mente activa · ¡Gracias por dedicarte un momento!'));
+  const grid=el('div',null,'v360-grid');for(const [id,name,icon] of G.titles){const b=el('button',null,'v360-tile');b.type='button';b.append(el('span',icon),document.createTextNode(name));b.onclick=()=>openGame(id);grid.append(b);}games.append(grid);
+  const family=card('Mi familia');family.append(el('p','Si querés compañía, llamá a una persona de confianza. No se envía una alerta automática.'),button('Llamar a un familiar',async()=>{const who=owner;try{const contacts=await Store.listFamilyContacts();if(who!==owner||who!==current())return;const list=contacts.filter(x=>x.activo&&x.estado_vinculacion==='ACEPTADA');const choices=family.querySelector('.v360-contacts')||el('div',null,'v360-contacts');choices.replaceChildren();if(!list.length)choices.append(el('p','Todavía no hay contactos vinculados.'));for(const row of list){const phone=String(row.telefono||'').replace(/[^\d+]/g,'');if(!/^\+?\d{6,15}$/.test(phone))continue;const a=el('a','Llamar a '+row.nombre,'v360-action');a.href='tel:'+phone;choices.append(a);}family.append(choices);}catch(_){say('No se pudieron consultar los contactos. Revisá la conexión.');}}),button('Administrar mi red familiar',()=>gotoAccount('account-family')));
+  const settings=card('Mis preferencias');const details=el('details');details.append(el('summary','Configurar objetivos y horarios'));
+  const form=el('form'),step=input('number',p.stepGoal),game=input('number',p.gameGoal),times=input('text',p.waterTimes.join(', ')),moodTime=input('time',p.moodTime),notifications=input('checkbox','');notifications.checked=p.notifications;step.min=1;step.max=100000;game.min=1;game.max=8;times.placeholder='Ej. 10:00, 16:00';times.maxLength=70;times.setAttribute('autocomplete','off');
+  form.append(label('Objetivo personal de pasos (opcional)',step),label('Juegos distintos por día (opcional, 1–8)',game),label('Horarios de hidratación (HH:MM separados por comas, hasta 8)',times),label('Hora del aviso de bienestar (opcional)',moodTime),label('Activar avisos suaves en estos horarios',notifications),el('p','Elegí solo los horarios y metas que te resulten adecuados; dejá en blanco para no fijar objetivos.','v360-small'));
+  const submit=el('button','Guardar preferencias','v360-action v360-primary');submit.type='submit';form.append(submit);form.onsubmit=async e=>{e.preventDefault();const entered=times.value.trim().split(/[\s,;]+/).filter(Boolean),valid=C.times(times.value);if(entered.some(x=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(x))||new Set(entered).size>8){say('Revisá los horarios. Usá HH:MM, hasta ocho distintos.');return;}const who=owner;C.updateGoals(state,{stepGoal:C.goal(step.value,100000),gameGoal:C.goal(game.value,8),waterTimes:valid,moodTime:moodTime.value,notifications:notifications.checked});if(!save())return;submit.disabled=true;const message=await applyNotices(true);if(who!==owner||who!==current())return;dashboard();say(message);};
+  details.append(form);settings.append(details,button('Borrar mis datos de bienestar de este dispositivo',async()=>{if(!confirm('¿Borrar los registros y preferencias de Vida 360? No modifica la medicación ni el historial de emergencias.'))return;try{await P()?.stop();await P()?.clear({owner});await cancelNotices();localStorage.removeItem(storeKey(owner));state=C.blank();dashboard();say('Datos locales de Vida 360 eliminados.');}catch(_){say('No se pudo completar el borrado.');}}));
+  body.append(mood,steps,water,med,games,family,settings);void stepsSnapshot();
+}
+function openGame(id){
+  resetGame();body.replaceChildren();const exit=button('Volver a Mi día',()=>{resetGame();dashboard();launch.scrollIntoView({block:'start'});});body.append(exit);
+  const section=card('Actividad recreativa'),level=el('select');for(const [value,txt] of [[1,'Tranquilo'],[2,'Un poco más de desafío']]){const o=el('option',txt);o.value=value;level.append(o);}const gameHost=el('div');section.append(label('Dificultad',level),gameHost);
+  const start=()=>{resetGame();cleanup=G.mount(gameHost,id,gameId=>{if(owner===current()){C.recordGame(C.day(state),gameId);save();}},Number(level.value));};level.onchange=start;section.append(button('Volver a empezar',start));body.append(section);start();exit.focus();
+}
+launch.onclick=()=>{syncSession();if(!owner)return;active=panel.hidden;panel.hidden=!active;launch.setAttribute('aria-expanded',String(active));if(active){dashboard();panel.scrollIntoView({block:'start'});}else{resetGame();body.replaceChildren();}};
+root.querySelector('#vida360Read').onclick=async()=>{const native=window.Capacitor?.Plugins?.SocioAccessibility;try{if(!native)throw Error();const d=C.day(state);await native.speak({text:'Vida tres sesenta. '+(d.steps?d.steps.count+' pasos registrados. ':'Sin datos de pasos. ')+d.water.length+' pausas de hidratación confirmadas. '+d.games.length+' juegos completados hoy. Podés elegir cómo te sentís, jugar o configurar tus objetivos.'});}catch(_){say('Lectura disponible si el motor de voz de Android está instalado.');}};
+window.Vida360={refreshSession:syncSession,stopForLogout,beforeLogout:async()=>{if(state&&owner===current()){state.preferences.notifications=false;save();}await stopForLogout();resetGame();active=false;panel.hidden=true;body.replaceChildren();owner=null;state=null;root.hidden=true;}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncSession();if(active&&!cleanup)dashboard();}});
+document.addEventListener('click',e=>{if(e.target.closest('#appNormal .bottom-nav .nav-btn')&&!document.getElementById('tab-inicio')?.hidden){syncSession();if(active&&!cleanup)dashboard();}});
+setInterval(()=>{syncSession();if(active&&!document.hidden)void stepsSnapshot();},15000);
+syncSession();
+})();

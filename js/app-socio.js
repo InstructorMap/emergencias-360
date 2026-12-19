@@ -295,6 +295,7 @@
   // LOGIN
   // ============================================================
   function showLogin() {
+    try { void window.Vida360?.stopForLogout(); } catch (_) {}
     const overlay = $('#loginOverlay');
     if (overlay) overlay.hidden = false;
     const app = $('#appNormal');
@@ -336,6 +337,7 @@
     if (overlay) overlay.hidden = true;
     const app = $('#appNormal');
     if (app) app.hidden = false;
+    try { window.Vida360?.refreshSession(); } catch (_) {}
   }
 
   function initLoginForm() {
@@ -408,6 +410,7 @@
     btn.addEventListener('click', async () => {
       if (!confirm('¿Cerrar sesión?')) return;
       await runLoading(btn, async () => {
+        await window.Vida360?.beforeLogout();
         await Store.logout();
         location.reload();
       }, 'Saliendo…');
@@ -1553,3 +1556,4 @@
 
   window.addEventListener('beforeunload', () => { stopEtaRefresh(); });
 })();
+
