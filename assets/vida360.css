@@ -1,0 +1,58 @@
+#vida360{--v-accent:#087d71;--v-card:var(--e-card,var(--e-surface,#fff));color:var(--e-text,#173b50);margin:16px 0}
+#vida360 [hidden]{display:none!important}
+#vida360 button,#vida360 input,#vida360 select,#vida360 a{min-height:48px;font-size:1rem}
+#vida360 button:focus-visible,#vida360 a:focus-visible,#vida360 input:focus-visible, #vida360 select:focus-visible{outline:3px solid #209f92;outline-offset:3px}
+#vida360 .v360-card{background:var(--v-card);color:var(--e-text,#173b50);border:1px solid var(--e-border,#b7cbd0);border-radius:18px;padding:16px;box-shadow:0 4px 14px #102c3810;margin:12px 0;min-width:0}
+#vida360 h2,#vida360 h3{margin:0 0 10px;font-size:1.25rem;line-height:1.35;color:inherit}
+#vida360 p{margin:6px 0 12px;line-height:1.45;overflow-wrap:anywhere}
+#vida360 .v360-launch{display:flex;align-items:center;gap:14px;text-align:left;width:100%;border:0;background:#087d71;color:white;padding:16px;border-radius:16px;font-weight:700}
+#vida360 .v360-launch strong{font-size:1.35rem;display:block}
+#vida360 .v360-launch span{font-weight:400;display:block}
+#vida360 .v360-launch .v360-icon{font-size:2rem}
+#vida360 .v360-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#vida360 .v360-tile,#vida360 .v360-action{border:1px solid var(--e-border,#b7cbd0);border-radius:12px;padding:10px;background:var(--v-card);color:inherit;line-height:1.25;font-weight:650;overflow-wrap:anywhere;cursor:pointer}
+#vida360 .v360-action{display:block;width:100%;margin:8px 0}
+#vida360 .v360-primary{background:#087d71;color:#fff;border-color:#087d71}
+#vida360 .v360-tile[aria-pressed=true]{background:#087d71;color:white;border-color:#087d71}
+#vida360 .v360-tile:disabled{opacity:.65;cursor:default}
+#vida360 .v360-tile span{display:block;font-size:1.8rem;margin-bottom:4px}
+#vida360 .v360-stat{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;margin:0}
+#vida360 progress{width:100%;height:14px;accent-color:#087d71}
+#vida360 details summary{padding:12px 0;font-weight:700;cursor:pointer}
+#vida360 label{display:block;margin:12px 0;font-weight:600}
+#vida360 label input:not([type=checkbox]),#vida360 label select{display:block;width:100%;padding:8px;margin-top:5px;border:1px solid var(--e-border,#b7cbd0);border-radius:8px;background:var(--v-card);color:inherit;box-sizing:border-box}
+#vida360 label input[type=checkbox]{min-height:auto;width:22px;height:22px;vertical-align:middle}
+#vida360 .v360-board{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:6px;margin:10px 0}
+#vida360 .v360-board .v360-tile{min-width:0;min-height:54px;padding:5px;font-size:1.16rem;text-align:center}
+#vida360 .v360-sequence{font-size:1.85rem;text-align:center;letter-spacing:3px}
+#vida360 .v360-game-message{min-height:3em}
+#vida360 .v360-small{font-size:.92rem;opacity:.88}
+
+/* Vida 360: navegación independiente y paquete original de imágenes */
+body.emp-themed #appNormal .bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+body.emp-themed #appNormal .bottom-nav .nav-text{font-size:clamp(9px,2.35vw,12px)!important;letter-spacing:-.3px!important}
+body #e360-hc-ok{display:none!important} /* éxito técnico no interrumpe; los avisos de error se conservan */
+body.vida360-screen-active #empAccessibilityToggle{display:none!important}
+#vida360Open[hidden]{display:none!important}
+.v360-home-entry{width:100%;min-height:86px;display:flex;align-items:center;gap:12px;padding:10px 14px;margin:14px 0;background:var(--e-surface,#eaf5fe);color:var(--e-text,#103e70);border:1px solid var(--e-border,#abd0e5);border-radius:18px;text-align:left}
+.v360-home-entry img{border-radius:12px;flex:none}.v360-home-entry strong{display:block;font-size:1.35rem}.v360-home-entry small{display:block;line-height:1.3;font-size:.96rem}.v360-home-entry span:last-child{margin-left:auto;font-size:1.6rem}
+#vida360{margin:0 0 16px;max-width:800px;margin-inline:auto}
+#vida360 .v360-hero{display:flex;align-items:center;gap:12px;padding:16px 12px 12px;border-radius:18px;background:linear-gradient(130deg,#103e70,#16669e);color:#fff}
+#vida360 .v360-hero h1{font-size:1.6rem;margin:0;color:white}
+#vida360 .v360-hero p{font-size:.92rem;margin:3px 0;color:white}
+#vida360 .v360-logo{width:105px;height:auto;object-fit:contain;background:#fff;border-radius:8px;padding:7px}
+#vida360 .v360-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#vida360Status:empty{display:none}
+#vida360 .v360-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#vida360 .v360-menu-item,#vida360 .v360-game-tile,#vida360 .v360-mood-tile{display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:8px;overflow:hidden;min-width:0;border-radius:16px;border:1px solid var(--e-border,#b7cbd0);background:var(--v-card);color:inherit;padding:8px;min-height:100px;font-size:1rem;font-weight:700}
+#vida360 .v360-art{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+#vida360 .v360-menu-item .v360-art{max-height:170px;object-fit:contain}
+#vida360 .v360-menu-item strong,#vida360 .v360-game-tile strong,#vida360 .v360-mood-tile strong{padding:2px 0 5px;line-height:1.25}
+#vida360 .v360-card-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#vida360 .v360-card-head h3{margin:0}
+#vida360 .v360-card-icon{width:52px;height:52px;border-radius:11px;object-fit:cover}
+#vida360 .v360-mood-tile .v360-art{max-height:112px;object-fit:contain}
+#vida360 .v360-menu-item:focus-visible,#vida360 .v360-tile:focus-visible{outline:3px solid #1d94c9;outline-offset:3px}
+#vida360Body > .v360-action:first-child{background:var(--v-card);text-align:left}
+@media(max-width:350px){#vida360 .v360-menu{gap:8px}#vida360 .v360-hero{flex-wrap:wrap}#vida360 .v360-menu-item{padding:5px}}
+#vida360 .v360-legacy-game-icon{font-size:3rem;display:grid;place-items:center;aspect-ratio:1;max-height:170px;margin:0;border-radius:10px;background:#dcecf7;color:#163b61}
