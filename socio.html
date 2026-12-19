@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="css/emp-premium-theme.css?v=2" />
   <link rel="stylesheet" href="css/socio-app.css?v=20261204-v12" />
   <link rel="stylesheet" href="css/emp-triaje-socio.css?v=1" />
-  <link rel="stylesheet" href="css/vida360.css?v=1" />
+  <link rel="stylesheet" href="css/vida360.css?v=4" />
 <style>
 #empFamilyContacts{margin:16px 0;padding:16px;border-radius:16px}
 #empFamilyContacts .emp-family-title{display:flex;align-items:center;gap:12px}
@@ -252,17 +252,10 @@ body.emp-themed dialog::backdrop{background:#08152699}
           </div>
         </div>
 
-        <section id="vida360" aria-label="Vida 360" hidden>
-          <button class="v360-launch" id="vida360Open" type="button" aria-expanded="false" aria-controls="vida360Panel">
-            <span class="v360-icon" aria-hidden="true">♡</span>
-            <span><strong>Vida 360</strong><span>Mi bienestar, mis pasos y mis juegos</span></span>
-          </button>
-          <div id="vida360Panel" hidden>
-            <button type="button" class="v360-action" id="vida360Read">Escuchar mi resumen</button>
-            <p id="vida360Status" role="status" aria-live="polite"></p>
-            <div id="vida360Body"></div>
-          </div>
-        </section>
+        <button class="v360-home-entry" id="vida360Open" type="button" aria-controls="tab-vida360" hidden>
+          <img src="assets/vida360/vida360.webp" alt="" width="66" height="66">
+          <span><strong>Vida 360</strong><small>Mi bienestar y entretenimiento</small></span><span aria-hidden="true">›</span>
+        </button>
 
         <div class="grid-accesos-rapidos">
           <button type="button" class="acceso-rapido" data-goto="credencial">
@@ -517,6 +510,21 @@ body.emp-themed dialog::backdrop{background:#08152699}
 </div></details>
               </section>
 
+      <!-- Vida 360: pantalla independiente; SOS sigue en navegación principal -->
+      <section class="tab-panel" id="tab-vida360" data-tab="vida360" role="tabpanel" aria-labelledby="nav-vida360" hidden>
+        <section id="vida360" aria-label="Vida 360" hidden>
+          <header class="v360-hero">
+            <img src="assets/vida360/logo-emp.webp" alt="EMP Emergencias Médicas Privadas" class="v360-logo">
+            <div><h1>Vida 360</h1><p>Tu bienestar, todos los días.</p></div>
+          </header>
+          <div id="vida360Panel" hidden>
+            <div class="v360-toolbar"><button type="button" id="vida360Read" class="v360-action">Escuchar mi resumen</button><button type="button" id="vida360Access" class="v360-action">Accesibilidad</button></div>
+            <p id="vida360Status" role="status" aria-live="polite"></p>
+            <div id="vida360Body"></div>
+          </div>
+        </section>
+      </section>
+
     </main>
 
     <footer class="asari-footer" role="contentinfo">
@@ -532,6 +540,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
       <button class="nav-btn active" id="nav-inicio" role="tab" aria-selected="true" data-target="inicio" aria-controls="tab-inicio"><span class="nav-icon"><img src="assets/inicio.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">Inicio</span></button>
       <button class="nav-btn" id="nav-sos" role="tab" aria-selected="false" data-target="sos" aria-controls="tab-sos"><span class="nav-icon"><img src="assets/sos.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">SOS</span></button>
       <button class="nav-btn" id="nav-credencial" role="tab" aria-selected="false" data-target="credencial" aria-controls="tab-credencial"><span class="nav-icon"><img src="assets/credencial.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">Credencial</span></button>
+      <button class="nav-btn" id="nav-vida360" role="tab" aria-selected="false" data-target="vida360" aria-controls="tab-vida360"><span class="nav-icon"><img src="assets/vida360/vida360.webp" alt="" width="32" height="32"></span><span class="nav-text">Vida 360</span></button>
       <button class="nav-btn" id="nav-beneficios" role="tab" aria-selected="false" data-target="beneficios" aria-controls="tab-beneficios"><span class="nav-icon"><img src="assets/beneficios.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">Beneficios</span></button>
       <button class="nav-btn" id="nav-ficha" role="tab" aria-selected="false" data-target="ficha" aria-controls="tab-ficha"><span class="nav-icon"><img src="assets/cuenta.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">Cuenta</span></button>
     </nav>
@@ -547,9 +556,10 @@ body.emp-themed dialog::backdrop{background:#08152699}
   <script src="js/capacitor-bridge.js"></script>
   <script src="js/app-socio.js?v=20261125-sos-v3"></script>
   <script src="js/vida360-core.js?v=1"></script>
-  <script src="js/vida360-games.js?v=1"></script>
+  <script src="js/vida360-game-engine.js?v=2"></script>
+  <script src="js/vida360-games.js?v=4"></script>
   <script src="js/vida360-cloud.js?v=1"></script>
-  <script src="js/vida360.js?v=2"></script>
+  <script src="js/vida360.js?v=4"></script>
   <script src="js/emp-triaje-socio.js?v=2"></script>
   <script src="js/emp-family-contacts.js?v=family13"></script>
   <script src="js/socio-update.js?v=1"></script>

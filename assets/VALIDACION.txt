@@ -1,8 +1,0 @@
-Verificación de entrega 1
-- 36 ilustraciones + 1 logo oficial presentes y decodificables en WebP.
-- Catálogo JSON consistente con los archivos.
-- HTML: comprobación de IDs críticos únicos y referencias a imágenes locales resueltas.
-- JavaScript: node --check en los 3 módulos modificados y en la prueba de presentación.
-- Pruebas de lógica Vida 360 existentes (node --test): 8/8 aprobadas.
-- Smoke Playwright de presentación incluido, no ejecutado satisfactoriamente porque el ejecutable Chromium no está disponible en este entorno.
-- Pendiente: prueba real en Android, ambas compilaciones APK, verificación de interfaz y publicación.

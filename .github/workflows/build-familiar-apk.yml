@@ -12,6 +12,7 @@ on:
       - 'js/vida360-family.js'
       - 'css/vida360-family.css'
       - 'assets/familiar/**'
+      - 'assets/vida360/**'
   workflow_dispatch:
 
 jobs:

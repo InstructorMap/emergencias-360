@@ -27,3 +27,102 @@
 #vida360 .v360-sequence{font-size:1.85rem;text-align:center;letter-spacing:3px}
 #vida360 .v360-game-message{min-height:3em}
 #vida360 .v360-small{font-size:.92rem;opacity:.88}
+
+/* Vida 360: navegación independiente y paquete original de imágenes */
+body.emp-themed #appNormal .bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+body.emp-themed #appNormal .bottom-nav .nav-text{font-size:clamp(9px,2.35vw,12px)!important;letter-spacing:-.3px!important}
+body #e360-hc-ok{display:none!important} /* éxito técnico no interrumpe; los avisos de error se conservan */
+body.vida360-screen-active #empAccessibilityToggle{display:none!important}
+#vida360Open[hidden]{display:none!important}
+.v360-home-entry{width:100%;min-height:86px;display:flex;align-items:center;gap:12px;padding:10px 14px;margin:14px 0;background:var(--e-surface,#eaf5fe);color:var(--e-text,#103e70);border:1px solid var(--e-border,#abd0e5);border-radius:18px;text-align:left}
+.v360-home-entry img{border-radius:12px;flex:none}.v360-home-entry strong{display:block;font-size:1.35rem}.v360-home-entry small{display:block;line-height:1.3;font-size:.96rem}.v360-home-entry span:last-child{margin-left:auto;font-size:1.6rem}
+#vida360{margin:0 0 16px;max-width:800px;margin-inline:auto}
+#vida360 .v360-hero{display:flex;align-items:center;gap:12px;padding:16px 12px 12px;border-radius:18px;background:linear-gradient(130deg,#103e70,#16669e);color:#fff}
+#vida360 .v360-hero h1{font-size:1.6rem;margin:0;color:white}
+#vida360 .v360-hero p{font-size:.92rem;margin:3px 0;color:white}
+#vida360 .v360-logo{width:105px;height:auto;object-fit:contain;background:#fff;border-radius:8px;padding:7px}
+#vida360 .v360-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#vida360Status:empty{display:none}
+#vida360 .v360-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#vida360 .v360-menu-item,#vida360 .v360-game-tile,#vida360 .v360-mood-tile{display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:8px;overflow:hidden;min-width:0;border-radius:16px;border:1px solid var(--e-border,#b7cbd0);background:var(--v-card);color:inherit;padding:8px;min-height:100px;font-size:1rem;font-weight:700}
+#vida360 .v360-art{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+#vida360 .v360-menu-item .v360-art{max-height:170px;object-fit:contain}
+#vida360 .v360-menu-item strong,#vida360 .v360-game-tile strong,#vida360 .v360-mood-tile strong{padding:2px 0 5px;line-height:1.25}
+#vida360 .v360-card-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#vida360 .v360-card-head h3{margin:0}
+#vida360 .v360-card-icon{width:52px;height:52px;border-radius:11px;object-fit:cover}
+#vida360 .v360-mood-tile .v360-art{max-height:112px;object-fit:contain}
+#vida360 .v360-menu-item:focus-visible,#vida360 .v360-tile:focus-visible{outline:3px solid #1d94c9;outline-offset:3px}
+#vida360Body > .v360-action:first-child{background:var(--v-card);text-align:left}
+@media(max-width:350px){#vida360 .v360-menu{gap:8px}#vida360 .v360-hero{flex-wrap:wrap}#vida360 .v360-menu-item{padding:5px}}
+#vida360 .v360-legacy-game-icon{font-size:3rem;display:grid;place-items:center;aspect-ratio:1;max-height:170px;margin:0;border-radius:10px;background:#dcecf7;color:#163b61}
+
+/* Recreación: tableros de juego legibles, sin anuncios ni controles flotantes. */
+#vida360 .v360-today{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#vida360 .v360-today>div{min-width:0;background:var(--e-surface,#eef5ff);padding:10px;border-radius:10px;border:1px solid var(--e-border,#abc0d3)}
+#vida360 .v360-today strong,#vida360 .v360-today span{display:block;overflow-wrap:anywhere}#vida360 .v360-today span{font-size:.95rem;margin-top:4px}
+#vida360 .v360-resume{color:inherit;opacity:.85;font-size:.84rem}
+#vida360 .v360-playing{padding:10px!important}
+#vida360 .v360-game-host{min-width:0}
+#vida360 .v360-arena{min-width:0;display:flex;flex-direction:column;gap:12px}
+#vida360 .v360-game-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px;width:100%;min-width:0;max-width:620px;margin:0 auto}
+#vida360 .v360-game-controls{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#vida360 .v360-game-controls .v360-action{margin:0;min-height:48px}
+#vida360 .v360-board-btn,#vida360 .v360-cell,#vida360 .v360-photo-cell,#vida360 .v360-playing-card,#vida360 .v360-domino-tile{background:var(--v-card);color:var(--e-text,#153c60);border:1px solid var(--e-border,#a4bfd5);border-radius:8px;min-width:0;padding:3px;font-weight:750;cursor:pointer;touch-action:manipulation}
+#vida360 .v360-cell{font-size:clamp(.95rem,4vw,1.22rem);font-variant-numeric:tabular-nums;aspect-ratio:1;min-height:0!important;line-height:1;padding:0!important}
+#vida360 .v360-board-btn{min-height:48px;font-size:1.1rem}
+#vida360 .selected{outline:3px solid #2d9fec;outline-offset:-3px;background:#bce6ff!important;color:#062c50!important}
+#vida360 .found{background:#b9e9c9!important;color:#153e27!important;outline:2px solid #47966f;outline-offset:-2px}
+#vida360 .v360-sudoku,#vida360 .v360-word-board,#vida360 .v360-crossword{gap:2px}
+#vida360 .v360-sudoku .v360-cell{border-radius:2px}
+#vida360 .v360-sudoku .given{background:#b9d2e6;color:#153b58;cursor:default}
+#vida360 .v360-sudoku .box-r{border-right:3px solid #4794c7}
+#vida360 .v360-sudoku .box-b{border-bottom:3px solid #4794c7}
+#vida360 .v360-keypad{gap:5px;margin-top:4px}
+#vida360 .v360-word-board{touch-action:none}
+#vida360 .v360-word-board .v360-cell{touch-action:none}
+#vida360 .v360-word-list{display:flex;flex-wrap:wrap;gap:6px}
+#vida360 .v360-word-list span{padding:3px 8px;border:1px solid var(--e-border,#a9bfd1);border-radius:6px;font-weight:650;font-size:.93rem}
+#vida360 .v360-word-list span.found{text-decoration:line-through}
+#vida360 .v360-photo-cell{aspect-ratio:1;min-height:0!important;padding:2px;overflow:hidden;font-size:2rem;display:grid;place-items:center}
+#vida360 .v360-photo-cell img{width:100%;height:100%;object-fit:cover;border-radius:5px;pointer-events:none}
+#vida360 .v360-slide{gap:3px;background:#0c2942;padding:4px;border-radius:11px}
+#vida360 .v360-slide .v360-photo-cell{background-repeat:no-repeat;border:1px solid #dcecff;border-radius:4px;aspect-ratio:1}
+#vida360 .v360-slide .empty{background:#0d2842;border-color:#28435c}
+#vida360 .v360-arena details img{width:100%;max-width:180px;display:block;margin:10px auto;border-radius:10px}
+#vida360 .v360-domino-chain,#vida360 .v360-domino-hand{display:flex;gap:7px;flex-wrap:wrap;padding:8px;background:var(--e-surface,#e2f0fd);border:1px solid var(--e-border,#9cafc2);border-radius:12px}
+#vida360 .v360-domino-chain strong{width:100%}
+#vida360 .v360-domino-tile{width:58px;min-height:80px;display:flex;flex-direction:column;justify-content:center;align-items:stretch;background:#fff7dc;color:#182940;border:2px solid #a4b0bf;box-shadow:0 2px 3px #0002!important}
+#vida360 .v360-domino-tile span{font-size:1.15rem;line-height:1.2;padding:4px 3px}
+#vida360 .v360-domino-tile span+span{border-top:1px solid #8b9197}
+#vida360 .v360-domino-chain .v360-domino-tile{width:43px;min-height:58px}
+#vida360 .v360-sol-stock{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#vida360 .v360-sol-table{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;align-items:start;background:#12674f;border-radius:9px;padding:4px;min-height:250px;max-height:65vh;overflow:auto}
+#vida360 .v360-sol-col{display:flex;flex-direction:column;min-width:0;padding-bottom:5px}
+#vida360 .v360-playing-card,#vida360 .v360-card-deck{background:#fff!important;color:#102b4a!important;border:1px solid #8da6bd!important;border-radius:6px!important;font-weight:800!important;min-width:0!important;font-size:clamp(.83rem,3.5vw,1.2rem)!important;min-height:56px!important;padding:5px 1px!important;box-shadow:0 1px 4px #0002}
+#vida360 .v360-sol-col .v360-playing-card{min-height:48px!important;margin-bottom:-13px;text-align:left;position:relative}
+#vida360 .v360-sol-col .v360-playing-card:last-child{margin-bottom:0}
+#vida360 .v360-playing-card.red{color:#bc2438!important}
+#vida360 .v360-playing-card.back,#vida360 .v360-card-deck{background:repeating-linear-gradient(45deg,#154f91,#154f91 5px,#2369ac 5px,#2369ac 10px)!important;color:white!important}
+#vida360 .v360-playing-card.selected{outline:3px solid #ffc457;outline-offset:-3px;background:#fff0c2!important}
+#vida360 .v360-card-deck{font-size:.76rem!important;white-space:normal}
+#vida360 .v360-cascade{gap:2px;max-width:310px;padding:5px;background:#14263d;border-radius:10px}
+#vida360 .v360-block{aspect-ratio:1.1;border-radius:5px;display:grid;place-items:center;font-size:1.3rem;color:#fff;line-height:1;background:#294159;border:1px solid #37516e}
+#vida360 .v360-block.b1{background:#b42a3b}#vida360 .v360-block.b2{background:#1b74b7}#vida360 .v360-block.b3{background:#af8308}#vida360 .v360-block.b4{background:#187f60}
+#vida360 .v360-crossword .v360-cell{position:relative;background:#fff;color:#193a60;border-radius:2px}
+#vida360 .v360-crossword .v360-cell[data-number]::before{content:attr(data-number);position:absolute;top:1px;left:2px;font-size:.5rem;color:#234362}
+#vida360 .v360-cross-empty{background:transparent;aspect-ratio:1}
+#vida360 .v360-cross-form input{display:block;width:100%;text-transform:uppercase;letter-spacing:2px;color:var(--e-text,#143650);background:var(--v-card);border:1px solid var(--e-border,#a8bdce);border-radius:8px;padding:8px;margin-bottom:8px}
+#vida360 .v360-cross-clue{font-weight:750}
+#vida360 .v360-clue-list .v360-action{text-align:left}
+#vida360 .v360-mahjong{position:relative;min-height:220px;aspect-ratio:1.35;background:#175e50;border-radius:12px;padding:4px}
+#vida360 .v360-mah-tile{position:absolute;width:calc((100% - 16px)/var(--mah-cols));height:23%;left:calc(4px + var(--x)*(100% - 16px)/var(--mah-cols) + var(--z)*2px);top:calc(4px + var(--y)*24% - var(--z)*4px);z-index:calc(1 + var(--z));font-size:clamp(1.2rem,5vw,1.8rem);border:2px solid #c5b88d;border-radius:7px;background:#fff6d9;color:#163c38;padding:0;box-shadow:2px 3px #a58c57}
+#vida360 .v360-mah-tile.blocked{filter:brightness(.77)}
+#vida360 .v360-mah-tile.selected{outline:3px solid #ffc457;outline-offset:-3px}
+#vida360 .v360-quiz-options{display:grid;grid-template-columns:1fr;gap:6px}
+#vida360 .v360-quiz-options .v360-action{margin:0}
+#vida360 .v360-tone{border:2px solid #b7c1d3;border-radius:12px;color:white;font-size:1.08rem;font-weight:800;min-height:76px}
+#vida360 .v360-tone.t0{background:#ba253e}#vida360 .v360-tone.t1{background:#2369b1}#vida360 .v360-tone.t2{background:#197d56}#vida360 .v360-tone.t3{background:#9a7505}
+#vida360 .v360-tone.selected{outline:5px solid #eaf5ff;background:#fff4c4!important;color:#163b60!important}
+#vida360 .v360-game-message{min-height:2.8em;font-size:1rem}
+@media(max-width:350px){#vida360 .v360-playing{padding:6px!important}#vida360 .v360-cell{font-size:.9rem}#vida360 .v360-sol-stock,#vida360 .v360-sol-table{gap:2px}#vida360 .v360-playing-card{font-size:.8rem!important}}

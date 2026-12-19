@@ -252,6 +252,7 @@ async function refresh(){
 }
 document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{
  const target=b.dataset.section;
+ $('appPanel').dataset.currentView=target;
  document.querySelectorAll('[data-section]').forEach(x=>{x.classList.toggle('active',x===b);if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});
  document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('hidden',x.dataset.view!==target));
  if(target==='vida360')void client.auth.getUser().then(({data:{user}})=>{if(user)window.Vida360Family?.refresh(client,user.id);});else window.Vida360Family?.clear();
