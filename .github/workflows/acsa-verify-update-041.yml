@@ -46,9 +46,18 @@ jobs:
           printf 'avd.ini.encoding=UTF-8\npath=%s\npath.rel=avd/acsa33.avd\ntarget=android-33\n' "$ANDROID_AVD_HOME/acsa33.avd" > "$ANDROID_AVD_HOME/acsa33.ini"
           emulator -list-avds
           adb start-server
-          emulator -avd acsa33 -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -camera-back none -camera-front none -memory 2560 -cores 2 >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator -avd acsa33 -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot-save -camera-back none -camera-front none -memory 3072 -cores 2 >"$RUNNER_TEMP/emulator.log" 2>&1 &
           emulator_pid=$!
-          trap 'adb emu kill || true' EXIT
+          diagnostics() {
+            if [ "$?" -ne 0 ]; then
+              adb devices
+              tail -30 "$RUNNER_TEMP/emulator.log" || true
+              tail -45 "$RUNNER_TEMP/device.txt" || true
+              timeout 10 adb logcat -b crash -d | tail -45 || true
+            fi
+            adb emu kill || true
+          }
+          trap diagnostics EXIT
           for i in $(seq 1 90); do
             if ! kill -0 "$emulator_pid"; then tail -30 "$RUNNER_TEMP/emulator.log"; exit 1; fi
             if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ]; then break; fi
@@ -56,16 +65,23 @@ jobs:
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 || { tail -30 "$RUNNER_TEMP/emulator.log"; exit 1; }
           adb shell input keyevent 82
+          adb shell wm size 720x1280
+          adb shell wm density 320
+          adb logcat -v threadtime -T 1 'AndroidRuntime:E' 'ActivityManager:W' 'ActivityTaskManager:W' 'chromium:E' 'libc:F' 'Capacitor:E' '*:S' >"$RUNNER_TEMP/device.txt" 2>&1 &
+          sleep 10
           adb shell getprop ro.build.version.release
           app=ar.com.acsaedu.app
-          adb install old/ACSA-0.4.0-release.apk
+          adb install --no-incremental old/ACSA-0.4.0-release.apk
           adb shell dumpsys package "$app" | grep -F 'versionName=0.4.0'
-          adb install -r current/ACSA-0.4.1-release.apk
+          adb install --no-incremental -r current/ACSA-0.4.1-release.apk
           adb shell dumpsys package "$app" | grep -F 'versionName=0.4.1'
           adb shell am start -W -n "$app/.MainActivity" | tee "$RUNNER_TEMP/launch.txt"
           grep -F 'Status: ok' "$RUNNER_TEMP/launch.txt"
-          sleep 8
-          adb shell pidof "$app"
+          echo "Check running process after cold boot"
+          sleep 3
+          timeout 25 adb shell pidof "$app"
+          sleep 12
+          timeout 25 adb shell pidof "$app"
           adb shell dumpsys activity activities | grep -E "(mResumedActivity|topResumedActivity).*ar.com.acsaedu.app"
           if adb logcat -b crash -d | grep -F 'Process: ar.com.acsaedu.app,'; then exit 1; fi
           echo "Android 13: signed in-place update and main activity launch OK."
