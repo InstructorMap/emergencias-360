@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 20
       - name: Validate Vida 360 logic
-        run: node --test tests/vida360.test.cjs tests/vida360-games.test.cjs tests/vida360-mount.test.cjs
+        run: node --test tests/vida360.test.cjs tests/vida360-games.test.cjs tests/vida360-mount.test.cjs tests/vida360-music.test.cjs
       - name: Validate Vida 360 UI in headless Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/vida-ui" playwright@1.51.1

@@ -22,10 +22,12 @@ const assets=process.env.VIDA_ASSETS||root;
  await page.addStyleTag({path:path.join(root,'css/vida360.css')});
  await page.evaluate(()=>{
   window.account='a';window.E360Store={isLoggedIn:()=>!!window.account,getUser:()=>({id:window.account}),getActiveProfile:()=>({}),getDosesForDay:()=>[],listFamilyContacts:async()=>[]};
+  window.musicLog=[];window.Audio=class{constructor(src){this.src=src;window.musicLog.push('create');}play(){window.musicLog.push('play');return Promise.resolve();}pause(){window.musicLog.push('pause');}};
   document.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>document.querySelectorAll('.tab-panel').forEach(p=>p.hidden=p.id!=='tab-'+b.dataset.target));
  });
  await page.addScriptTag({path:path.join(base,'js','vida360-core.js')});
  for(const f of ['vendor/vida360/sudoku','vendor/vida360/wordfind','vendor/vida360/headbreaker','vendor/vida360/adapted','vida360-game-engine','vida360-games'])await page.addScriptTag({path:path.join(root,'js',f+'.js')});
+ await page.addScriptTag({path:path.join(root,'js/vida360-music.js')});
  await page.addScriptTag({path:path.join(root,'js/vida360.js')});
  await page.locator('#vida360Open').click();
  assert.equal(await page.locator('#tab-vida360').isVisible(),true);assert.equal(await page.locator('#tab-inicio').isVisible(),false);
@@ -42,6 +44,14 @@ const assets=process.env.VIDA_ASSETS||root;
  await page.getByRole('button',{name:'10:00 · Confirmar'}).click();assert.equal(await page.getByRole('button',{name:'10:00 · Confirmado'}).isDisabled(),true);
  await page.getByRole('button',{name:'← Volver a Vida 360'}).click();await page.getByRole('button',{name:'Mis juegos',exact:true}).click();
  assert.equal(await page.locator('.v360-game-tile').count(),13);
+ await page.getByRole('button',{name:'Música: activada',exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>window.musicLog.filter(x=>x==='play').length),1);
+ await page.getByRole('button',{name:'Música: activada',exact:true}).click();
+ assert.equal(await page.getByRole('button',{name:'Música: apagada',exact:true}).isVisible(),true);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('emp-vida360-v1:a')).gameMusic),false);
+ await page.getByRole('button',{name:'Música: apagada',exact:true}).click();
+ await page.getByRole('button',{name:'Música: activada',exact:true}).waitFor();
+
  await page.getByRole('button',{name:'Sudoku',exact:true}).click();
  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('emp-vida360-v1:a')).gameSessions.sudoku.state.cells);
  const pos=before.indexOf(0);
@@ -66,6 +76,7 @@ const assets=process.env.VIDA_ASSETS||root;
     assert.ok(st.pieces.length>=4);await page.locator('[data-piece="'+st.order[0]+'"]').click();await page.locator('[data-slot="'+st.order[0]+'"]').click();
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('emp-vida360-v1:a')).gameSessions.puzzle.state.placed.length),1);
    }
+   if(name==='Memoria musical')assert.equal(await page.getByRole('button',{name:'Música: en pausa para escuchar'}).isDisabled(),true);
    if(name==='Bloques 360'){await page.getByRole('button',{name:'Bajar',exact:true}).click();assert.ok(await page.locator('.v360-next-preview').isVisible());}
    await page.getByRole('button',{name:'Volver a mis juegos'}).click();
  }
@@ -76,7 +87,7 @@ const assets=process.env.VIDA_ASSETS||root;
  const recorded=await page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('emp-vida360-v1:a')).days).flatMap(d=>d.games));
  assert.equal(recorded.filter(x=>x==='math').length,1);
  await page.getByRole('button',{name:'Volver a mis juegos'}).click();
- await page.locator('#nav-sos').click();assert.equal(await page.locator('#tab-sos').isVisible(),true);assert.equal(await page.locator('#empAccessibilityToggle').isVisible(),true);
+ await page.locator('#nav-sos').click();assert.equal(await page.evaluate(()=>window.musicLog.at(-1)),'pause');assert.equal(await page.locator('#tab-sos').isVisible(),true);assert.equal(await page.locator('#empAccessibilityToggle').isVisible(),true);
  await page.evaluate(()=>{window.account='b';window.Vida360.refreshSession();});await page.locator('#nav-vida360').click();
  await page.getByRole('button',{name:'¿Cómo estoy?',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Muy bien',exact:true}).getAttribute('aria-pressed'),'false');
  assert.equal(errors.length,0,errors.join('\n'));
