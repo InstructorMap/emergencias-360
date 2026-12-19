@@ -1,34 +1,63 @@
-#nav-compania360[hidden],#compania360 [hidden],#compania360Open[hidden],#compania360VidaOpen[hidden]{display:none!important}
-#compania360{color:var(--e-text,#163d59);max-width:680px;margin:12px auto;padding-bottom:12px}
-#compania360 .c360-card{background:var(--e-card,#fff);border:1px solid var(--e-border,#bbcddd);border-radius:20px;padding:16px;margin:12px 0}
-#compania360 .c360-header{display:flex;align-items:center;gap:12px;margin:10px 0}
-#compania360 .c360-header img{width:64px;height:64px;object-fit:contain}
-#compania360 h1{font-size:1.5rem;margin:0;color:inherit}
-#compania360 p{line-height:1.45;overflow-wrap:anywhere;margin:7px 0;color:inherit}
-#compania360 .c360-avatar-wrap{text-align:center;background:linear-gradient(160deg,#143d56,#0e786f);border-radius:20px;padding:16px;color:white}
-#compania360 #c360Avatar{width:min(66vw,230px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;border:4px solid #e4f8ef;display:block;margin:0 auto 8px;background:#e3eee9}
-#compania360 #c360Status{font-weight:650;min-height:1.4em}
-#compania360 .c360-history{display:flex;flex-direction:column;gap:9px;max-height:44vh;overflow-y:auto;padding:5px 0;overscroll-behavior:contain}
-#compania360 .c360-bubble{padding:11px 14px;border-radius:15px;background:#e8f2f5;color:#173b50;max-width:93%;white-space:pre-wrap;overflow-wrap:anywhere}
-#compania360 .c360-bubble[data-speaker="socio"]{align-self:flex-end;background:#d1eee7;color:#133e37}
-#compania360 .c360-who{font-size:.8rem;display:block;font-weight:700;margin-bottom:4px}
-#compania360 button,#compania360 a,#compania360 textarea,#compania360 select{font:inherit;min-height:48px;border-radius:12px;box-sizing:border-box}
-#compania360 button,#compania360 a{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--e-border,#a7bdcb);background:var(--e-surface,var(--e-card,#fff));color:inherit;padding:10px 12px;font-weight:680;cursor:pointer;text-decoration:none}
-#compania360 button:disabled{opacity:.6;cursor:default}
-#compania360 button:focus-visible,#compania360 a:focus-visible,#compania360 textarea:focus-visible,#compania360 input:focus-visible{outline:3px solid #169f99;outline-offset:3px}
-#compania360 .c360-primary{background:#086d66;color:#fff;border-color:#086d66}
-#compania360 .c360-sos{background:#b71930;color:white;border-color:#b71930;width:100%;margin:12px 0}
-#compania360 .c360-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
-#compania360 textarea{width:100%;resize:vertical;min-height:76px;padding:10px;border:1px solid var(--e-border,#a7bdcb);background:var(--e-card,#fff);color:inherit}
-#compania360 .c360-label{display:block;font-weight:650;margin:8px 0}
-#compania360 label input[type=checkbox]{width:23px;height:23px;vertical-align:middle;margin-right:6px}
-#compania360 .c360-small{font-size:.90rem}
-#compania360 summary{font-weight:700;padding:10px 0;cursor:pointer}
-#compania360 select{width:100%;padding:8px;background:var(--e-card,#fff);color:inherit;border:1px solid var(--e-border,#a7bdcb)}
+/* Dedicated conversation screen: the panel owns BOTH sides of every color pair. */
+#compania360 [hidden],#nav-compania360[hidden],#compania360[hidden],#compania360Open[hidden],#compania360VidaOpen[hidden]{display:none!important}
+body.c360-active #appNormal .app-header,body.c360-active #appNormal .asari-footer,body.c360-active #empAccessibilityToggle,body.c360-active #empAccessibilityPanel{display:none!important}
+body.c360-active #appNormal .app-main{padding:0!important;max-width:none!important;margin:0!important}
+body.c360-active #tab-compania360{position:fixed;inset:0 0 var(--c360-nav-height,84px) 0;z-index:90;overflow:auto;overscroll-behavior:contain;background:#e8f1f7}
+html[data-theme="dark"] body.c360-active #tab-compania360{background:#101b2c}
+#compania360{--c-bg:#f2f7fa;--c-panel:#fff;--c-text:#142c40;--c-muted:#38536a;--c-border:#c2d2df;--c-raised:#e1edf3;--c-user:#d6eee8;--c-user-text:#10493f;--c-accent:#075f64;--c-accent-text:white;--c-chat:#e3eef5;color:var(--c-text);background:var(--c-bg);box-sizing:border-box;width:100%;max-width:560px;min-height:100%;margin:0 auto;padding:10px 13px 16px;display:flex;flex-direction:column;gap:9px;font-size:16px;line-height:1.35}
+html[data-theme="dark"] #compania360{--c-bg:#101b2c;--c-panel:#1a2c41;--c-text:#f4f8fc;--c-muted:#c1d1e0;--c-border:#536c86;--c-raised:#253d54;--c-user:#24574e;--c-user-text:#effffa;--c-accent:#0b7770;--c-accent-text:white;--c-chat:#203d52}
+body.modo-mayor #compania360,body.emp-access-large #compania360{font-size:18px}
+#compania360 *,#compania360 *::before,#compania360 *::after{box-sizing:border-box;min-width:0}
+#compania360 h1,#compania360 h2,#compania360 h3,#compania360 p,#compania360 label,#compania360 summary{color:var(--c-text)}
+#compania360 h1{font-size:1.2em;margin:0;font-weight:800;line-height:1.15}
+#compania360 h2{font-size:1.05em;margin:0 0 8px}
+#compania360 p{margin:4px 0;line-height:1.35;overflow-wrap:anywhere}
+#compania360 button,#compania360 textarea,#compania360 select{font:inherit;border-radius:12px;border:1px solid var(--c-border);color:var(--c-text);background:var(--c-panel);padding:9px 11px;font-weight:700;min-height:46px;text-align:center;line-height:1.2;cursor:pointer;white-space:normal}
+#compania360 button:disabled{opacity:.58;cursor:default}
+#compania360 button:focus-visible,#compania360 textarea:focus-visible,#compania360 input:focus-visible{outline:3px solid #d38635!important;outline-offset:2px}
+#compania360 .c360-top{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;gap:8px}
+#compania360 .c360-icon-btn{font-size:1.35em;min-width:46px;padding:0}
+#compania360 .c360-brand{display:flex;align-items:center;justify-content:center;gap:8px}
+#compania360 .c360-brand img{width:52px;max-height:34px;object-fit:contain;background:white;border-radius:5px;padding:2px}
+#compania360 .c360-rescue-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#compania360 .c360-sos{background:#b51835;color:white;border-color:#b51835;min-height:48px}
+#compania360 #c360Help{background:var(--c-raised)}
+#compania360 #c360DispatchStatus:empty,#compania360 #c360ContactStatus:empty{display:none}
+#compania360 #c360DispatchStatus:not(:empty){padding:8px;background:var(--c-panel);border:1px solid var(--c-border);border-radius:9px;margin:0}
+#compania360 .c360-conversation{display:flex;flex-direction:column;align-items:stretch;gap:9px;border-radius:23px;background:var(--c-panel);border:1px solid var(--c-border);padding:12px;min-width:0}
+#compania360 .c360-portrait{display:flex;flex-direction:column;text-align:center;align-items:center;gap:4px}
+#compania360 #c360Avatar{width:clamp(88px,20vh,144px);height:auto;aspect-ratio:1;display:block;object-fit:cover;border:3px solid #79c6c3;border-radius:50%;background:#dbece9;box-shadow:0 0 0 5px #1c8b8218}
+#compania360[data-state="escuchando"] #c360Avatar{box-shadow:0 0 0 6px #28a79566}
+#compania360[data-state="hablando"] #c360Avatar{box-shadow:0 0 0 6px #3d87ca66}
+#compania360 #c360Status{color:var(--c-muted);font-weight:750;min-height:1.35em;margin:2px 0 0;font-size:.91em}
+#compania360 #c360Partial{color:var(--c-muted);font-size:.9em;max-width:100%;max-height:2.7em;overflow:auto}
+#compania360 .c360-history{display:flex;flex-direction:column;gap:7px;min-height:58px;max-height:clamp(72px,22vh,152px);overflow:auto;overscroll-behavior:contain;background:var(--c-bg);padding:8px;border-radius:13px}
+#compania360 .c360-bubble{padding:8px 11px;border-radius:12px;background:var(--c-chat);color:var(--c-text);max-width:96%;white-space:pre-wrap;overflow-wrap:anywhere;flex:none}
+#compania360 .c360-bubble[data-speaker="socio"]{align-self:flex-end;background:var(--c-user);color:var(--c-user-text)}
+#compania360 .c360-who{font-size:.73em;display:block;font-weight:750;margin-bottom:3px}
+#compania360 .c360-talk{display:grid;grid-template-columns:1fr;gap:6px}
+#compania360 .c360-mic,#compania360 .c360-primary{background:var(--c-accent);color:var(--c-accent-text);border-color:var(--c-accent);min-height:60px}
+#compania360 .c360-mic{display:flex;align-items:center;justify-content:center;gap:10px;font-size:1.1em;min-height:64px}
+#compania360 .c360-mic span{font-size:1.5em;line-height:1}
+#compania360 .c360-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#compania360 .c360-links button{font-size:.84em;font-weight:750;padding:7px 4px;min-height:46px;background:var(--c-raised)}
+#compania360 .c360-card{background:var(--c-panel);border:1px solid var(--c-border);border-radius:17px;padding:13px}
+#compania360 .c360-emergency{border:2px solid #b51835}
+#compania360 .c360-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+#compania360 .c360-routes button{background:var(--c-raised)}
+#compania360 textarea{width:100%;resize:vertical;min-height:64px;padding:10px;text-align:start;font-weight:400}
+#compania360 textarea::placeholder{color:var(--c-muted);opacity:1}
+#compania360 .c360-label{display:flex;align-items:center;gap:8px;font-weight:650;margin:8px 0}
+#compania360 input[type=checkbox]{width:23px;height:23px;flex:none;margin:0;accent-color:#08786f}
+#compania360 .c360-small{font-size:.86em;color:var(--c-muted)}
+#compania360 select,#compania360 #c360Send,#compania360 #c360SOS,#compania360 #c360FamilyList button{width:100%}
+#compania360 #c360SettingsPanel>button{width:100%;margin:5px 0}
+@media(max-height:680px){#compania360{padding:7px 10px 10px;gap:6px}#compania360 .c360-conversation{gap:6px;padding:9px}#compania360 #c360Avatar{width:82px}#compania360 .c360-history{max-height:95px}#compania360 .c360-mic{min-height:54px}}
+@media(max-width:340px){#compania360 .c360-brand img{display:none}#compania360{padding-inline:9px}#compania360 .c360-links button{font-size:.8em}}
 
-#compania360 .c360-emergency{border:2px solid #b71930}
-#compania360 .c360-emergency h2{margin:0;font-size:1.15rem}
-#compania360 #c360ConfirmSOS{min-height:60px;font-size:1.08rem}
-#compania360 #c360SOS{width:100%}
-#compania360 #c360FamilyList button{width:100%;margin:6px 0}
-#compania360 [data-c360-action]:focus-visible{outline:3px solid #169f99;outline-offset:3px}
+#nav-compania360 .nav-icon img{border-radius:50%;border:1px solid #82d1cd;object-fit:cover}
+body.emp-themed #appNormal .bottom-nav #nav-compania360 .nav-text{font-size:10px!important;white-space:nowrap!important}
+#compania360 .c360-background{border:1px solid var(--c-border);border-radius:12px;padding:10px;margin:9px 0;background:var(--c-bg)}
+#compania360 .c360-background h3{font-size:1em;margin:0 0 5px}
+#compania360 #c360BackgroundToggle{width:100%}
+#compania360 #c360Cancel,#compania360 #c360Stop{background:var(--c-raised);min-height:64px}

@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/socio-app.css?v=20261204-v12" />
   <link rel="stylesheet" href="css/emp-triaje-socio.css?v=1" />
   <link rel="stylesheet" href="css/vida360.css?v=5" />
-  <link rel="stylesheet" href="css/compania360.css?v=2" />
+  <link rel="stylesheet" href="css/compania360.css?v=3" />
 <style>
 #empFamilyContacts{margin:16px 0;padding:16px;border-radius:16px}
 #empFamilyContacts .emp-family-title{display:flex;align-items:center;gap:12px}
@@ -534,51 +534,80 @@ body.emp-themed dialog::backdrop{background:#08152699}
 
       <section class="tab-panel" id="tab-compania360" data-tab="compania360" role="tabpanel" aria-label="Compañía 360" hidden>
         <section id="compania360" hidden>
-          <button type="button" id="c360Back">← Volver a Inicio</button>
-          <header class="c360-header"><img src="assets/vida360/logo-emp.webp" alt="EMP"><div><h1>Compañía 360</h1><p>Asistente digital de EMP</p></div></header>
-          <div class="c360-avatar-wrap">
-            <img id="c360Avatar" src="assets/compania360/avatar/reposo.webp" alt="" width="230" height="230">
-            <p id="c360Status" role="status" aria-live="polite">A tu disposición</p>
+          <header class="c360-top">
+            <button type="button" id="c360Back" class="c360-icon-btn" aria-label="Volver a Inicio">←</button>
+            <div class="c360-brand"><img src="assets/vida360/logo-emp.webp" alt="EMP"><h1>Compañía 360</h1></div>
+            <button type="button" id="c360Settings" class="c360-icon-btn" aria-label="Ajustes" aria-controls="c360SettingsPanel" aria-expanded="false">⚙</button>
+          </header>
+          <div class="c360-rescue-bar">
+            <button type="button" id="c360ConfirmSOS" class="c360-sos">🆘 Emergencia</button>
+            <button type="button" id="c360Help" aria-controls="c360EmergencyDetails" aria-expanded="false">Llamar / ayuda</button>
           </div>
-          <section class="c360-card c360-emergency" aria-label="Asistencia y emergencias">
-            <h2>¿Necesitás ayuda?</h2>
-            <button type="button" id="c360ConfirmSOS" class="c360-sos">SOS · Enviar alerta a Central EMP</button>
+          <p id="c360DispatchStatus" role="status" aria-live="assertive"></p>
+          <section class="c360-card c360-emergency" id="c360EmergencyDetails" aria-label="Asistencia y emergencias" hidden>
+            <h2>Asistencia inmediata</h2>
             <p id="c360Incident" role="status" aria-live="polite">Consultá el estado de tu emergencia.</p>
-            <p id="c360DispatchStatus" role="status" aria-live="assertive"></p>
-            <button type="button" id="c360SOS">Abrir pantalla SOS y ubicación</button>
+            <button type="button" id="c360SOS">Ver SOS y ubicación</button>
             <div class="c360-controls" id="c360Calls">
               <button type="button" data-c360-action="call-emp">Llamar a EMP</button>
               <button type="button" data-c360-action="call-107">107 · SAME</button>
               <button type="button" data-c360-action="call-911">911 · Policía</button>
               <button type="button" data-c360-action="call-100">100 · Bomberos</button>
             </div>
-            <p class="c360-small">Las llamadas abren el teléfono para que vos confirmes. Si no hay Internet, usá las opciones telefónicas. El 107 está disponible en ciudades con ese servicio.</p>
+            <p class="c360-small">Confirmá las llamadas en el teléfono. El 107 está disponible donde existe ese servicio.</p>
             <p id="c360ContactStatus" role="status" aria-live="polite"></p>
           </section>
-          <div class="c360-card">
+          <div class="c360-conversation">
+            <div class="c360-portrait">
+              <img id="c360Avatar" src="assets/compania360/avatar/reposo.webp" alt="" width="144" height="144">
+              <p id="c360Status" role="status" aria-live="polite">A tu disposición</p>
+              <p id="c360Partial" aria-live="off" hidden></p>
+            </div>
             <div id="c360History" class="c360-history" role="log" aria-live="polite" aria-relevant="additions"></div>
-            <form id="c360Form">
+            <div class="c360-talk">
+              <button id="c360Mic" type="button" class="c360-mic"><span aria-hidden="true">🎙</span><strong>Hablar conmigo</strong></button>
+              <button id="c360Cancel" type="button" hidden>Detener escucha</button>
+              <button id="c360Stop" type="button" hidden>Detener voz</button>
+            </div>
+            <div class="c360-links">
+              <button id="c360Write" type="button" aria-controls="c360Form" aria-expanded="false">⌨ Escribir</button>
+              <button id="c360Repeat" type="button">🔊 Repetir</button>
+              <button id="c360More" type="button" aria-controls="c360MorePanel" aria-expanded="false">Más opciones</button>
+            </div>
+            <form id="c360Form" hidden>
               <label for="c360Input" class="c360-label">¿Qué querés contarme?</label>
-              <textarea id="c360Input" maxlength="420" placeholder="Escribí o utilizá el micrófono" autocomplete="off"></textarea>
-              <div class="c360-controls"><button id="c360Mic" type="button">🎙 Hablar</button><button id="c360Send" type="submit" class="c360-primary">Enviar</button><button id="c360Cancel" type="button" hidden>Detener escucha</button><button id="c360Stop" type="button" hidden>Detener voz</button></div>
+              <textarea id="c360Input" maxlength="420" placeholder="Escribí tu mensaje" autocomplete="off"></textarea>
+              <button id="c360Send" type="submit" class="c360-primary">Enviar</button>
             </form>
-            <label class="c360-label"><input id="c360Voice" type="checkbox">Escuchar las respuestas en voz alta</label>
-            <label class="c360-label"><input id="c360Cloud" type="checkbox">Permitir conversación con Gemini</label>
-            <p class="c360-small">Opcional: al activar Gemini, se envía únicamente lo que escribas o confirmes para conversar a Google. No incluyas datos personales ni información médica. Sin esta opción podés hablar con las funciones locales. No es personal sanitario ni reemplaza a la central de emergencias.</p>
-            <button id="c360Clear" type="button">Borrar esta conversación</button>
           </div>
-          <div class="c360-card">
+          <section id="c360MorePanel" class="c360-card" hidden>
             <h2>¿En qué te ayudo?</h2>
-            <div class="c360-controls">
+            <div class="c360-controls c360-routes">
               <button type="button" data-c360-route="games">Mis juegos</button><button type="button" data-c360-route="med">Mi medicación</button>
               <button type="button" data-c360-route="family">Mi familia</button><button type="button" data-c360-route="mood">Mi bienestar</button>
               <button type="button" data-c360-route="water">Hidratación</button><button type="button" data-c360-route="steps">Mis pasos</button>
-              <button type="button" data-c360-action="family-call">Llamar a un familiar</button><button type="button" data-c360-route="service-consulta">Consulta médica</button>
-              <button type="button" data-c360-route="service-domicilio">Visita domiciliaria</button><button type="button" data-c360-route="service-traslado">Traslado programado</button>
+              <button type="button" data-c360-action="family-call">Llamar a familiar</button><button type="button" data-c360-route="service-consulta">Consulta médica</button>
+              <button type="button" data-c360-route="service-domicilio">Visita a domicilio</button><button type="button" data-c360-route="service-traslado">Traslado programado</button>
             </div>
             <div id="c360FamilyChoices" hidden><h3>Elegí a quién llamar</h3><div id="c360FamilyList"></div><p id="c360FamilyStatus" role="status"></p><button type="button" id="c360FamilyClose">Cerrar contactos</button></div>
-            <details><summary>Mis preferencias</summary><label><input id="c360Motion" type="checkbox">Reducir movimiento</label><label class="c360-label" for="c360Interest">Actividad preferida</label><select id="c360Interest"><option value="">Sin preferencia</option><option value="games">Juegos</option><option value="steps">Actividad física</option><option value="chat">Conversar</option></select><p class="c360-small">Se guarda solo si elegís recordarla, en este dispositivo y para tu cuenta. No se envía a Gemini.</p><button type="button" id="c360Remember">Recordar preferencia</button><button type="button" id="c360Forget">Olvidar preferencia</button></details>
-          </div>
+          </section>
+          <section id="c360SettingsPanel" class="c360-card" hidden>
+            <h2>Ajustes</h2>
+            <label class="c360-label"><input id="c360Voice" type="checkbox" checked>Responder en voz alta</label>
+            <button id="c360VoiceSetup" type="button">Configurar voz de Android</button>
+            <div class="c360-background" aria-labelledby="c360BackgroundTitle">
+              <h3 id="c360BackgroundTitle">Acompañamiento en segundo plano</h3>
+              <p id="c360BackgroundStatus" role="status" aria-live="polite">Desactivado</p>
+              <p class="c360-small">Si lo activás, el micrófono permanece disponible con una notificación visible. Reconoce localmente «Compañía», «auxilio» y «necesito ayuda»; responde y muestra una opción para abrir la app. No envía SOS ni graba audio. Consume batería y puede interrumpirse por Android.</p>
+              <button id="c360BackgroundToggle" type="button">Activar escucha local</button>
+            </div>
+            <label class="c360-label"><input id="c360Cloud" type="checkbox">Conversación ampliada con Gemini</label>
+            <p class="c360-small">Opcional: solo con tu permiso, se envía a Google el texto que escribas o digas al pulsar Hablar. No incluyas datos personales ni de salud. La conversación local funciona sin Gemini. No reemplaza a profesionales ni a Central.</p>
+            <label class="c360-label"><input id="c360Motion" type="checkbox">Reducir movimiento</label>
+            <label class="c360-label" for="c360Interest">Actividad preferida</label><select id="c360Interest"><option value="">Sin preferencia</option><option value="games">Juegos</option><option value="steps">Actividad física</option><option value="chat">Conversar</option></select>
+            <div class="c360-controls"><button type="button" id="c360Remember">Recordar preferencia</button><button type="button" id="c360Forget">Olvidar preferencia</button></div>
+            <button id="c360Clear" type="button">Borrar conversación</button>
+          </section>
         </section>
       </section>
 
@@ -598,7 +627,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
       <button class="nav-btn" id="nav-sos" role="tab" aria-selected="false" data-target="sos" aria-controls="tab-sos"><span class="nav-icon"><img src="assets/sos.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">SOS</span></button>
       <button class="nav-btn" id="nav-credencial" role="tab" aria-selected="false" data-target="credencial" aria-controls="tab-credencial"><span class="nav-icon"><img src="assets/credencial.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">Credencial</span></button>
       <button class="nav-btn" id="nav-vida360" role="tab" aria-selected="false" data-target="vida360" aria-controls="tab-vida360"><span class="nav-icon"><img src="assets/vida360/vida360.webp" alt="" width="32" height="32"></span><span class="nav-text">Vida 360</span></button>
-      <button class="nav-btn" id="nav-compania360" role="tab" aria-selected="false" data-target="compania360" aria-controls="tab-compania360" hidden>Compañía 360</button>
+      <button class="nav-btn" id="nav-compania360" role="tab" aria-selected="false" data-target="compania360" aria-controls="tab-compania360" aria-label="Compañía 360" hidden><span class="nav-icon"><img src="assets/compania360/avatar/neutral.webp" alt="" width="32" height="32"></span><span class="nav-text">Compañía</span></button>
       <button class="nav-btn" id="nav-beneficios" role="tab" aria-selected="false" data-target="beneficios" aria-controls="tab-beneficios"><span class="nav-icon"><img src="assets/beneficios.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">Beneficios</span></button>
       <button class="nav-btn" id="nav-ficha" role="tab" aria-selected="false" data-target="ficha" aria-controls="tab-ficha"><span class="nav-icon"><img src="assets/cuenta.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">Cuenta</span></button>
     </nav>
@@ -625,7 +654,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
   <script src="js/vida360-music.js?v=1"></script>
   <script src="js/vida360.js?v=7"></script>
   <script src="js/compania360-core.js?v=2"></script>
-  <script src="js/compania360.js?v=2"></script>
+  <script src="js/compania360.js?v=3"></script>
   <script src="js/emp-triaje-socio.js?v=2"></script>
   <script src="js/emp-family-contacts.js?v=family13"></script>
   <script src="js/socio-update.js?v=1"></script>
