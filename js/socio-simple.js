@@ -246,7 +246,7 @@ async function logout(){
   await syncTask.catch(()=>{});
   try{await native()?.sync({slots:[]});await window.E360Capacitor?.clearLegacyMedicationReminders?.();}catch{}
 }
-window.SocioUI={start,select,go,logout,syncDay,alarms,refresh,update:tag=>{update=tag;refresh();}};
+window.SocioUI={unreadCount:()=>valid()?events.filter(x=>!seen.has(x.key)).length:null,start,select,go,logout,syncDay,alarms,refresh,update:tag=>{update=tag;refresh();}};
 S.subscribe?.(event=>{
   if(!valid()||event?.type!=='STATE_CHANGED')return;
   if(sign!==JSON.stringify(S.getMedications().map(m=>[m.id,m.horarios])))void syncDay();

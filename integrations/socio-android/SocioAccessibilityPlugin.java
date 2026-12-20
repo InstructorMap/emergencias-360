@@ -129,7 +129,13 @@ public class SocioAccessibilityPlugin extends Plugin {
  });
  }
  @PluginMethod public void cancelListen(PluginCall call){getActivity().runOnUiThread(()->{cancelVoice();call.resolve();});}
+ private final EmmaVoice clips=new EmmaVoice();
  private TextToSpeech engine;
+ private void emitSpeech(String name,JSObject event){
+  if(companionSpeech==null)return;
+  event.put("turn",companionSpeech.getString("turn",""));
+  notifyListeners(name,event);
+ }
  private boolean ready=false,initializing=false;
  private String queuedText;
  private final Runnable speechTimeout=()->{if(companionSpeech!=null){String id=companionUtterance;completeCompanion(id,"Tiempo de voz agotado");if(engine!=null)engine.stop();}};
@@ -144,7 +150,13 @@ public class SocioAccessibilityPlugin extends Plugin {
     engine.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
     engine.setSpeechRate(.92f);
     engine.setOnUtteranceProgressListener(new UtteranceProgressListener(){
-     public void onStart(String id){handler.post(()->{if(companionSpeech!=null&&id.equals(companionUtterance))notifyListeners("companionSpeechActive",new JSObject());});}
+     public void onStart(String id){handler.post(()->{if(companionSpeech!=null&&id.equals(companionUtterance))emitSpeech("companionSpeechActive",new JSObject());});}
+     @Override public void onRangeStart(String id,int start,int end,int frame){
+      handler.post(()->{if(companionSpeech!=null&&id.equals(companionUtterance)){
+       JSObject e=new JSObject();e.put("start",start);e.put("end",end);
+       emitSpeech("companionSpeechRange",e);
+      }});
+     }
      public void onDone(String id){handler.post(()->speechFinished(id,null));}
      public void onError(String id){handler.post(()->speechFinished(id,"No se pudo reproducir la voz"));}
      @Override public void onStop(String id,boolean interrupted){handler.post(()->speechFinished(id,"Voz interrumpida"));}
@@ -159,8 +171,12 @@ public class SocioAccessibilityPlugin extends Plugin {
  try{
   // Avoid a network TTS voice: local conversation may contain private text.
   java.util.Set<Voice> choices=engine.getVoices();
-  for(String country:new String[]{"AR","UY","US","MX","ES","CO","CL",""}){
-   if(choices!=null)for(Voice voice:choices){
+
+   java.util.List<Voice> sorted=new java.util.ArrayList<>();
+   if(choices!=null)for(Voice voice:choices)if(voice!=null)sorted.add(voice);
+   sorted.sort(java.util.Comparator.comparingInt(Voice::getQuality).reversed().thenComparingInt(Voice::getLatency));
+  for(String country:new String[]{"AR","UY","MX","CO","CL","US","ES",""}){
+   for(Voice voice:sorted){
     Locale loc=voice.getLocale();
     if(loc!=null&&"es".equals(loc.getLanguage())&&(country.isEmpty()||country.equals(loc.getCountry()))&&!voice.isNetworkConnectionRequired()&&(voice.getFeatures()==null||!voice.getFeatures().contains("notInstalled"))&&engine.setVoice(voice)==TextToSpeech.SUCCESS)return true;
    }
@@ -174,12 +190,12 @@ public class SocioAccessibilityPlugin extends Plugin {
  private void speechFinished(String id,String error){if("emp-accessibility".equals(id)){accessibilityReading=false;updateCaptureHold();}else completeCompanion(id,error);}
  private void completeCompanion(String id,String error){
  if(companionSpeech==null||id==null||!id.equals(companionUtterance))return;
- handler.removeCallbacks(speechTimeout);PluginCall call=companionSpeech;companionSpeech=null;companionUtterance=null;queuedText=null;updateCaptureHold();
+ clips.stop();handler.removeCallbacks(speechTimeout);PluginCall call=companionSpeech;companionSpeech=null;companionUtterance=null;queuedText=null;updateCaptureHold();
  if(error==null)call.resolve();else call.reject(error);
  }
  private void stopCompanionSpeech(){if(companionSpeech!=null){String id=companionUtterance;completeCompanion(id,"Voz detenida");if(engine!=null)engine.stop();}}
  private void dispatchCompanion(){
- if(companionSpeech==null||initializing)return;
+ if(companionSpeech==null||clips.busy()||initializing)return;
  if(!ready||engine==null){completeCompanion(companionUtterance,"Voz local en español no instalada");return;}
  Bundle args=new Bundle();args.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,1.0f);
  int result=engine.speak(queuedText,TextToSpeech.QUEUE_FLUSH,args,companionUtterance);
@@ -189,8 +205,29 @@ public class SocioAccessibilityPlugin extends Plugin {
  if(pending!=null||permissionPending!=null||companionPermission!=null||message.isEmpty()||message.length()>1000){call.reject("Voz no disponible");return;}
  stopCompanionSpeech();companionSpeech=call;companionUtterance="emp-companion-"+java.util.UUID.randomUUID();queuedText=message;accessibilityReading=false;updateCaptureHold();
  handler.postDelayed(speechTimeout,35000);
- if(engine==null||(!ready&&!initializing)){initEngine();return;}dispatchCompanion();
+ if(engine!=null&&ready)engine.stop();
+ final String id=companionUtterance;
+ if(!call.getBoolean("systemVoice",false)&&clips.play(getContext(),message,true,new EmmaVoice.Events(){
+  public void start(org.json.JSONObject clip){
+   if(!id.equals(companionUtterance))return;
+   JSObject e=new JSObject();e.put("cues",clip.optJSONArray("cues"));emitSpeech("companionSpeechActive",e);
+  }
+  public void progress(int ms){
+   if(!id.equals(companionUtterance))return;
+   JSObject e=new JSObject();e.put("ms",ms);emitSpeech("companionSpeechPosition",e);
+  }
+  public void done(boolean ok,boolean began){
+   if(!id.equals(companionUtterance))return;
+   if(!ok&&!began){useSystemVoice();return;}
+   completeCompanion(id,ok?null:"Voz interrumpida");
+  }
+ }))return;
+ useSystemVoice();
  });}
+ private void useSystemVoice(){
+  if(engine==null||(!ready&&!initializing)){initEngine();return;}
+  dispatchCompanion();
+ }
  @PluginMethod public void openVoiceSettings(PluginCall call){getActivity().runOnUiThread(()->{
   try{android.content.Intent i=new android.content.Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA);getActivity().startActivity(i);call.resolve();}
   catch(Exception first){try{getActivity().startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS));call.resolve();}catch(Exception second){call.reject("Ajustes de voz no disponibles");}}

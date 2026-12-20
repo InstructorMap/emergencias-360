@@ -12,14 +12,25 @@ function current(){
 }
 const key=id=>'emp-compania360-preference-v1:'+id;
 const endpoint='https://udvpgthitdxtkicenits.supabase.co/functions/v1/emp-compania360-chat';
-const labels={reposo:'Tocá Hablar para conversar',saludo:'Hola, qué gusto verte',escuchando:'Escuchando… hablá con tranquilidad',hablando:'Hablando',empatia:'Te escucho',alegria:'Me alegra escucharte',preocupacion:'Estoy atenta',calma:'A tu disposición',despedida:'Hasta pronto'};
-const still={reposo:'neutral',saludo:'saludo-alegre',escuchando:'escucha-atenta',hablando:'boca-e',empatia:'calma',alegria:'sonrisa',preocupacion:'escucha-atenta',calma:'calma',despedida:'sonrisa-suave'};
-const animated=new Set(['reposo','saludo','escuchando','hablando','empatia','alegria','preocupacion','despedida']);
+const labels={reposo:'Lista para conversar',saludo:'Hola, qué gusto verte',escuchando:'Escuchando… hablá con tranquilidad',hablando:'Emma está hablando',empatia:'Te escucho',alegria:'Me alegra escucharte',preocupacion:'Estoy atenta',calma:'A tu disposición',despedida:'Hasta pronto'};
+const face=window.EmmaPresencia?.mount(avatar),dialog=window.EmmaDialogo?.create(C.normalize);
+const voiceMode=$('emmaVoiceMode');
+let speakingText='',stopClip=null,voiceIndex=null,watch=null;
+function loadClips(){
+ if(!voiceIndex)voiceIndex=fetch('assets/compania360/voz/indice.json').then(r=>r.ok?r.json():null).catch(()=>null);
+ return voiceIndex;
+}
 const preferReduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let owner=null,active=false,epoch=0,state='reposo',pending=null,listening=false,reading=false,busy=false,permissionPrompt=false,lastReply='',speechId=0,cloudHistory=[],bgBusy=false,bgRunning=false,bgError='',nativeCheck=false;
 let live=false,loopTimer=0,awaitingSOS=false,dispatching=false;
 const valid=()=>active&&owner&&current()===owner&&!tab.hidden&&!document.hidden&&!$('appNormal')?.hidden;
-function pose(next,message){state=next;root.toggleAttribute('data-static',motion.checked||!!preferReduced());root.dataset.state=next;const name=motion.checked||preferReduced()||!animated.has(next)?still[next]||'neutral':next;const src='assets/compania360/avatar/'+name+'.webp';if(avatar.getAttribute('src')!==src)avatar.src=src;status.textContent=message||labels[next]||labels.reposo;}
+function pose(next,message){
+ state=next;
+ const still=motion.checked||!!preferReduced();
+ root.toggleAttribute('data-static',still);root.dataset.state=next;
+ face?.pose(next,!!valid(),still);
+ status.textContent=message||labels[next]||labels.reposo;
+}
 function controls(){
  mic.hidden=listening||reading||live||awaitingSOS||dispatching;
  mic.disabled=busy||!native()?.listen;
@@ -60,14 +71,20 @@ function panel(buttonId,panelId,show,scroll=true){const button=$(buttonId),box=$
 function closePanels(){for(const ids of [['c360Settings','c360SettingsPanel'],['c360More','c360MorePanel'],['c360Help','c360EmergencyDetails'],['c360Write','c360Form']])panel(...ids,false,false);}
 function failure(e,fallback){const msg=String(e?.message||'');return /permiso/i.test(msg)?'Permití el micrófono de EMP en los ajustes del teléfono.':/no se detectó|agotado/i.test(msg)?'No escuché palabras. Tocá Hablar e intentá otra vez.':/modelo/i.test(msg)?'No se pudo cargar el reconocimiento local. Intentá nuevamente.':/voz|español|motor/i.test(msg)?'Voz de Android no disponible. Entrá en Ajustes → Configurar voz.':fallback;}
 function bubble(who,text){const box=document.createElement('div'),whoLabel=document.createElement('strong'),content=document.createElement('div');box.className='c360-bubble';box.dataset.speaker=who;whoLabel.className='c360-who';whoLabel.textContent=who==='socio'?'Vos':'Emma';content.textContent=text;box.append(whoLabel,content);history.append(box);while(history.children.length>18)history.firstChild.remove();history.scrollTop=history.scrollHeight;}
-function stopVoice(){if(listening)void native()?.cancelListen?.().catch(()=>{});permissionPrompt=false;if(reading){void native()?.stopCompanion?.().catch(()=>{});try{window.speechSynthesis?.cancel();}catch(_){}}speechId++;listening=false;reading=false;controls();}
-function interrupt(wipe=false){epoch++;endLoop();pending?.abort();pending=null;busy=false;stopVoice();cloudHistory=[];if(wipe){history.replaceChildren();input.value='';lastReply='';}controls();}
+function stopVoice(){face?.stop();stopClip?.();speakingText='';if(listening)void native()?.cancelListen?.().catch(()=>{});permissionPrompt=false;if(reading){void native()?.stopCompanion?.().catch(()=>{});try{window.speechSynthesis?.cancel();}catch(_){}}speechId++;listening=false;reading=false;controls();}
+function interrupt(wipe=false){epoch++;watch=null;dialog?.reset();endLoop();pending?.abort();pending=null;busy=false;stopVoice();cloudHistory=[];if(wipe){history.replaceChildren();input.value='';lastReply='';}controls();}
 function route(target){if(!valid())return;
  const services={'service-consulta':'consulta','service-domicilio':'domicilio','service-traslado':'traslado'};
  if(Object.hasOwn(services,target)){const kind=services[target];leave();($('nav-asistencia')||$('nav-inicio'))?.click();const host=$('empTriaje');const button=host?.querySelector('[data-kind="'+kind+'"]');if(button){button.click();button.focus();host.scrollIntoView({block:'start'});}return;}
  if(window.SocioUI&&['med','family','salud','asistencia','solicitudes','alertas'].includes(target)){leave();window.SocioUI.go(target);return;}
  const map={med:['ficha','account-med'],family:['ficha','account-family'],games:['vida360','games'],water:['vida360','water'],steps:['vida360','steps'],mood:['vida360','mood']};const [nav,section]=map[target]||[target];if(!['inicio','ficha','credencial','vida360','sos'].includes(nav))return;leave();$('nav-'+nav)?.click();if(nav==='vida360'&&section)window.Vida360?.openSection(section);if(nav==='ficha'&&section){const d=$(section);if(d){d.open=true;d.scrollIntoView({block:'start'});}}}
-function greeting(read=true){const name=String(S.getActiveProfile()?.nombre||'').trim().split(/[ ,]+/)[0];let t='Hola'+(name?', '+name:'')+'. Soy Emma, tu acompañante de EMP. ¿Cómo estás hoy?';if(interest.value==='games')t+=' Si querés, podemos jugar.';if(interest.value==='steps')t+=' También podemos ver tu actividad.';bubble('compania',t);lastReply=t;pose('saludo');controls();if(read)void sayAndResume(t,'saludo');}
+function greeting(read=true){
+ const name=String(S.getActiveProfile()?.nombre||'').trim().split(/[ ,]+/)[0].slice(0,36);
+ const key=interest.value==='games'?'saludoJuegos':interest.value==='steps'?'saludoPasos':'saludo';
+ const t=window.EmmaDialogo?.lines[key]||'Hola. Soy Emma, tu acompañante de EMP. ¿Cómo estás hoy?';
+ bubble('compania',name?t.replace('Hola.', 'Hola, '+name+'.'):t);
+ lastReply=t;pose('saludo');controls();if(read)void sayAndResume(t,'saludo');
+}
 function preference(k,value){
  if(!owner)return null;
  const id='emp-emma:'+owner+':'+k;
@@ -82,7 +99,7 @@ function setDock(value){
  $('emmaPosition').value=side;
  const bar=open.closest('.bottom-nav');if(bar)bar.dataset.emma=side;
 }
-function loadPreference(){setDock(preference('side'));interest.value='';motion.checked=!!preferReduced();try{const p=localStorage.getItem(key(owner));if(['games','steps','chat'].includes(p))interest.value=p;}catch(_){}}
+function loadPreference(){setDock(preference('side'));interest.value='';motion.checked=!!preferReduced()||preference('reduced')==='yes';if(voiceMode)voiceMode.value=preference('voice')==='system'?'system':'emma';try{const p=localStorage.getItem(key(owner));if(['games','steps','chat'].includes(p))interest.value=p;}catch(_){}}
 function sync(){const who=current();if(who!==owner){dispatching=false;if(owner)void native()?.stopCompanionBackground?.().catch(()=>{});leave();delete $('c360DispatchStatus').dataset.incident;$('c360DispatchStatus').textContent='';$('c360Incident').textContent='';$('c360ContactStatus').textContent='';owner=who;if(owner)loadPreference();}open.hidden=!who;if(vidaOpen)vidaOpen.hidden=!who;root.hidden=!who;$('nav-compania360').hidden=!who;if(!who&&!tab.hidden)$('nav-inicio')?.click();if(valid())renderIncidentStatus();if(who)void checkNativeBackground();}
 let startOnEnter=false;
 function enter(){sync();if(!owner||tab.hidden||active)return;active=true;live=startOnEnter&&!dispatching&&!!native()?.listen;startOnEnter=false;epoch++;history.replaceChildren();input.value='';cloud.checked=preference('online')==='yes';voice.checked=preference('speech')!=='no';cloudHistory=[];loadPreference();closePanels();visibility();tab.scrollTop=0;if(!dispatching)greeting();controls();renderIncidentStatus();}
@@ -97,10 +114,68 @@ function launch(start=false){
  startOnEnter=start;
  $('nav-compania360')?.click();enter();startOnEnter=false;
 }
-async function speak(text,mood,force=false){if(!valid()||(!voice.checked&&!force))return;text=text.replace(/\bEMP\b/gi,'emep');const id=++speechId;reading=true;controls();pose(mood,'Preparando la voz…');
- try{if(native()){await native().speakCompanion({text});}else if(window.speechSynthesis&&window.SpeechSynthesisUtterance){await new Promise((resolve,reject)=>{const u=new SpeechSynthesisUtterance(text);u.lang='es-AR';u.rate=.9;u.onstart=()=>{if(valid()&&id===speechId)pose('hablando');};u.onend=resolve;u.onerror=reject;window.speechSynthesis.speak(u);});}else throw Error('Voz no disponible');return id===speechId&&valid();}
- catch(e){if(valid()&&id===speechId)pose(mood,failure(e,'No se pudo reproducir la voz. Probá Repetir o Configurar voz.'));}
- finally{if(id===speechId){reading=false;controls();if(valid()&&(state==='hablando'||status.textContent==='Preparando la voz…'))pose(mood);}}}
+function startSpeech(id,cues,media){
+ if(!valid()||!reading||id!==speechId)return;
+ pose('hablando',awaitingSOS?'Esperá la pregunta y respondé':undefined);
+ face?.play(speakingText,cues,media);
+}
+async function browserClip(text,id){
+ const catalog=await Promise.race([loadClips(),new Promise(resolve=>setTimeout(()=>resolve(null),650))]);
+ const entry=catalog?.[text];
+ if(id!==speechId||!valid()||!entry||!/^[A-Za-z0-9]+$/.test(entry.id))return false;
+ return new Promise((resolve,reject)=>{
+  const player=new Audio('assets/compania360/voz/'+entry.id+'.ogg');
+  let began=false,ended=false;
+  const timer=setTimeout(()=>finish(false),entry.ms+2300);
+  function finish(ok){
+   if(ended)return;ended=true;clearTimeout(timer);
+   player.onplaying=player.onended=player.onerror=null;player.pause();player.removeAttribute('src');
+   stopClip=null;
+   if(!ok&&began)reject(Error('Voz interrumpida'));else resolve(ok);
+  }
+  stopClip=()=>finish(false);
+  player.onplaying=()=>{began=true;startSpeech(id,entry.cues,player);};
+  player.onended=()=>finish(began&&player.currentTime*1000>=entry.ms-170);
+  player.onerror=()=>finish(false);
+  player.play().catch(()=>finish(false));
+ });
+}
+async function speak(text,mood,force=false){
+ if(!valid()||(!voice.checked&&!force))return false;
+ text=text.replace(/\bEMP\b/gi,'emep');
+ const id=++speechId,systemVoice=voiceMode?.value==='system';
+ speakingText=text;reading=true;controls();pose(mood,'Preparando la voz…');
+ try{
+  if(native()?.speakCompanion){
+   await native().speakCompanion({text,turn:String(id),systemVoice});
+  }else{
+   const played=!systemVoice&&await browserClip(text,id);
+   if(id!==speechId||!valid())return false;
+   if(!played){
+    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error('Voz no disponible');
+    await new Promise((resolve,reject)=>{
+     const u=new SpeechSynthesisUtterance(text);u.lang='es-AR';u.rate=.94;
+     const voices=window.speechSynthesis.getVoices().filter(v=>v.localService&&/^es[-_]/i.test(v.lang));
+     const v=voices.find(v=>/^es[-_]AR$/i.test(v.lang))||voices[0];
+     if(!v){reject(Error('Voz local no disponible'));return;}
+     u.voice=v;
+     u.onstart=()=>startSpeech(id);
+     u.onboundary=e=>{if(id===speechId&&reading&&e.name==='word')face?.range(e.charIndex,e.charIndex+e.charLength);};
+     u.onend=resolve;u.onerror=reject;window.speechSynthesis.speak(u);
+    });
+   }
+  }
+  return id===speechId&&valid();
+ }catch(e){
+  if(valid()&&id===speechId)pose(mood,failure(e,'No se pudo reproducir la voz. Probá Repetir o Configurar voz.'));
+  return false;
+ }finally{
+  if(id===speechId){
+   face?.stop();speakingText='';reading=false;controls();
+   if(valid()&&(state==='hablando'||status.textContent==='Preparando la voz…'))pose(mood);
+  }
+ }
+}
 async function localOrCloud(text,classification,mark){if(classification.kind!=='chat'||!cloud.checked||!navigator.onLine||!C.safeCloudText(text))return {text:classification.reply,mood:classification.mood,cloud:false};
  const sb=S._getState?.()?.supabase;const session=await sb?.auth.getSession();if(mark!==epoch||!valid()||!cloud.checked)throw Error('session');
  const token=session?.data?.session?.access_token;if(!token)throw Error('session');
@@ -109,17 +184,31 @@ async function localOrCloud(text,classification,mark){if(classification.kind!=='
  const j=await r.json();if(!r.ok||!C.safeReply(j.reply))throw Error('provider');return {text:j.reply,mood:classification.mood,cloud:true};}
  finally{clearTimeout(timer);if(pending===controller)pending=null;}}
 // Operational controls use only deterministic, allowlisted destinations and existing EMP APIs.
+// Follow only the incident returned from this member's confirmed request.
+const updates=new Map([
+ ['ACEPTADA_POR_CENTRAL','Central confirmó recepción. Todavía no hay un móvil confirmado.'],
+ ['CLASIFICADA','Central clasificó el incidente.'],
+ ['MOVIL_ASIGNADO','Central informó que hay un móvil asignado.'],
+ ['EN_CAMINO','Central informó que el móvil está en camino.'],
+ ['EN_ESCENA','Central informó que el móvil llegó al lugar.'],
+ ['EN_TRASLADO','Central informó que el traslado está en curso.'],
+ ['CERRADA','El incidente se cerró.'],['CANCELADA','El incidente se canceló.']
+]);
 function renderIncidentStatus(){
  if(!valid())return;
  const p=$('c360Incident'),previous=$('c360DispatchStatus'),incidents=S.getMyIncidents?.()||[];
  const value=C.incidentStatus(incidents,navigator.onLine);
  if(p&&p.textContent!==value)p.textContent=value;
  const sent=incidents.find(i=>i.id===previous?.dataset.incident);
- if(sent&&sent.status!=='RECIBIDA_SERVIDOR'){
-   const updated=C.incidentStatus([sent],navigator.onLine);
-   const copy=sent.status==='CERRADA'?'El incidente se cerró.':sent.status==='CANCELADA'?'El incidente se canceló.':updated;
-   if(previous.textContent!==copy)previous.textContent=copy;
- }
+ const notice=updates.get(sent?.status);
+ if(!notice)return;
+ const copy=navigator.onLine?notice:'Sin conexión. Último estado guardado. '+notice;
+ if(previous.textContent!==copy)previous.textContent=copy;
+ if(!watch||watch.id!==sent.id||!navigator.onLine||watch.done.has(sent.status))return;
+ if(!voice.checked||live||awaitingSOS||dispatching||reading||listening||busy)return;
+ watch.done.add(sent.status);
+ if(['CERRADA','CANCELADA'].includes(sent.status))watch=null;
+ lastReply=notice;bubble('compania',notice);void speak(notice,'calma');
 }
 function clearFamily(){const box=$('c360FamilyChoices');if(box)box.hidden=true;$('c360FamilyList')?.replaceChildren();if($('c360FamilyStatus'))$('c360FamilyStatus').textContent='';}
 function pauseForAssistance(){if(!valid())return;interrupt(false);pose('preocupacion','Asistencia prioritaria · conversación detenida');}
@@ -157,7 +246,7 @@ async function askLocal(question,target,row){
  // Only a completed, fresh, local question may open the one-shot confirmation window.
  endLoop();awaitingSOS=sos;
  if(sos){
-   const report=$('c360DispatchStatus');report.textContent='';delete report.dataset.incident;
+   watch=null;const report=$('c360DispatchStatus');report.textContent='';delete report.dataset.incident;
    root.dataset.turn='sos';tab.scrollTop=0;
  }
  controls();
@@ -212,6 +301,14 @@ async function askLocal(question,target,row){
  if(sos){
    panel('c360Help','c360EmergencyDetails',decision!=='no',false);
    tab.scrollTop=0;renderIncidentStatus();
+   const sentId=$('c360DispatchStatus').dataset.incident;
+   if(decision==='yes'&&sentId){
+    watch={id:sentId,done:new Set()};
+    const current=S.getMyIncidents?.().find(i=>i.id===sentId);
+    if(navigator.onLine&&updates.has(current?.status)){
+     message=updates.get(current.status);watch.done.add(current.status);
+    }
+   }
  }
  lastReply=message;bubble('compania',message);controls();await speak(message,'calma');
 }
@@ -226,10 +323,39 @@ async function handleDose(spoken){
  const t='No registré ninguna toma. Revisá el horario y confirmá solo la que realizaste.';
  bubble('compania',t);await speak(t,'calma');if(valid()&&mark===epoch)route('med');
 }
-async function submit(event,spoken){event?.preventDefault();if(!valid()||busy||listening||reading||dispatching||awaitingSOS)return;const text=String(spoken??input.value).trim().slice(0,420);if(!text)return;input.value='';bubble('socio',text);const classification=C.classify(text);
- if(classification.kind==='end'){endLoop();controls();lastReply=classification.reply;bubble('compania',lastReply);await speak(lastReply,'despedida');return;}
+function doseInfo(){
+ const M=window.SocioMedication;
+ if(!M||!S.getMedications||!S.getDoseHistory||S._getState?.()?.medicationsLoaded===false)return null;
+ try{
+  const now=new Date();
+  const rows=M.today(S.getMedications(),S.getDoseHistory(),now).filter(r=>!r.confirmed);
+  if(!rows.length)return window.EmmaDialogo?.lines.medVacio;
+  const threshold=+now-now.getSeconds()*1000-now.getMilliseconds();
+  const next=rows.find(r=>Date.parse(r.scheduledAt)>=threshold);
+  const past=rows.some(r=>Date.parse(r.scheduledAt)<threshold);
+  // Report the stored time, never suggest a dose or assume a missed intake.
+  return [next?'El próximo horario de hoy es a las '+next.hora+'.':'',
+          past?'Hay horarios anteriores sin confirmar.':'','Revisá Mi medicación.'].filter(Boolean).join(' ');
+ }catch{return null;}
+}
+function responseFor(text,base){
+ if(!dialog)return base;
+ const nextDose=base.target==='nextDose'?doseInfo():null;
+ const unread=base.target==='alerts'?window.SocioUI?.unreadCount?.():null;
+ return dialog.respond(text,base,{nextDose,unread});
+}
+async function submit(event,spoken){event?.preventDefault();if(!valid()||busy||listening||reading||dispatching||awaitingSOS)return;const text=String(spoken??input.value).trim().slice(0,420);if(!text)return;input.value='';bubble('socio',text);const base=C.classify(text);
+ const onlineChat=base.kind==='chat'&&cloud.checked&&navigator.onLine&&C.safeCloudText(text);
+ const classification=onlineChat?base:responseFor(text,base);
+ if(onlineChat)dialog?.discardOffer();
+ if(classification.kind==='end'){watch=null;dialog?.reset();cloudHistory=[];endLoop();controls();lastReply=classification.reply;bubble('compania',lastReply);await speak(lastReply,'despedida');return;}
  if(classification.kind==='dose'){endLoop();controls();return handleDose(!!spoken);}
  if(classification.kind==='action'){endLoop();controls();
+ if(classification.target==='family-call'){
+  const message='Elegí a quién querés llamar. Todavía no hice ninguna llamada.';
+  bubble('compania',message);lastReply=message;
+  panel('c360More','c360MorePanel',true,false);void showFamily();void speak(message,'calma');return;
+ }
  if(classification.target==='status')classification.reply=C.incidentStatus(S.getMyIncidents?.()||[],navigator.onLine);
  bubble('compania',classification.reply);lastReply=classification.reply;pose('preocupacion');selectAction(classification.target);void speak(lastReply,'preocupacion');return;}
  if(classification.kind==='route'){endLoop();controls();bubble('compania',classification.reply);lastReply=classification.reply;const mark=epoch;await speak(lastReply,'saludo');if(mark===epoch&&valid())route(classification.target);return;}
@@ -243,9 +369,13 @@ async function submit(event,spoken){event?.preventDefault();if(!valid()||busy||l
    void speak(lastReply,'preocupacion');return;
  }
  const mark=epoch;busy=true;controls();pose('calma','Preparando una respuesta…');let result;
- try{result=await localOrCloud(text,classification,mark);}catch(_){result={text:classification.reply,mood:classification.mood,cloud:false,offline:true};}
+ try{result=await localOrCloud(text,classification,mark);}catch(_){
+  if(mark!==epoch||!valid())return;
+  const fallback=responseFor(text,base);
+  result={text:fallback.reply,mood:fallback.mood,cloud:false,offline:true};
+ }
  if(mark!==epoch||!valid())return;busy=false;controls();lastReply=result.text;bubble('compania',result.text);pose(result.mood,result.offline?'Seguimos conversando sin conexión':undefined);
- if(result.cloud){cloudHistory.push({role:'user',text},{role:'model',text:result.text});cloudHistory=cloudHistory.slice(-4);}
+ if(result.cloud){dialog?.rememberTopic(text);cloudHistory.push({role:'user',text},{role:'model',text:result.text});cloudHistory=cloudHistory.slice(-4);}
  await sayAndResume(lastReply,result.mood);
 }
 async function checkNativeBackground(){
@@ -359,7 +489,10 @@ stop.onclick=()=>{
 };
 voice.onchange=()=>{preference('speech',voice.checked?'yes':'no');if(!voice.checked&&reading){stopVoice();pose('reposo');}else if(voice.checked&&lastReply&&!listening&&!busy)void speak(lastReply,'calma');};
 cloud.onchange=()=>{if(cloud.checked&&!confirm('¿Autorizás enviar a Google Gemini el texto de la conversación general, incluido el que se reconozca durante todo el diálogo manos libres? No incluyas datos personales ni médicos. Podés desactivarlo cuando quieras.'))cloud.checked=false;preference('online',cloud.checked?'yes':'no');if(!cloud.checked){cloudHistory=[];if(busy){epoch++;pending?.abort();pending=null;busy=false;controls();pose('reposo','Conversación en línea desactivada.');}}};
-motion.onchange=()=>pose(state,status.textContent);$('c360Clear').onclick=()=>{interrupt(true);if(valid())greeting();};
+if(voiceMode)voiceMode.onchange=()=>{preference('voice',voiceMode.value);};
+motion.onchange=()=>{preference('reduced',motion.checked?'yes':'no');pose(state,status.textContent);};
+window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',()=>pose(state,status.textContent));
+$('c360Clear').onclick=()=>{interrupt(true);if(valid())greeting();};
 $('c360Remember').onclick=()=>{if(!valid())return;try{if(interest.value)localStorage.setItem(key(owner),interest.value);else localStorage.removeItem(key(owner));pose('calma','Preferencia guardada en este dispositivo.');}catch(_){pose('calma','No se pudo guardar la preferencia.');}};
 $('c360Forget').onclick=()=>{if(!valid())return;try{localStorage.removeItem(key(owner));interest.value='';pose('calma','Preferencia eliminada.');}catch(_){pose('calma','No se pudo eliminar la preferencia.');}};
 root.querySelectorAll('[data-c360-route]').forEach(b=>b.onclick=()=>route(b.dataset.c360Route));
@@ -371,7 +504,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(permiss
 window.addEventListener('pagehide',()=>interrupt(true));
 document.addEventListener('pointerdown',e=>{if(e.target.closest?.('#btnSOS,#btnSOSInicio,#nav-sos,#empAccessibilityToggle')&&active){interrupt(true);pose('reposo','Conversación pausada');}},true);
 try{if(window.Capacitor?.isNativePlatform?.())window.Capacitor.Plugins.App?.addListener('appStateChange',e=>{if(!e.isActive&&active&&!permissionPrompt){lastScope=null;void native()?.setCompanionForeground?.({active:false}).catch(()=>{});interrupt(true);clearFamily();pose('reposo','Conversación pausada');}else if(e.isActive){lastScope=null;visibility();sync();}});}catch(_){}
-try{const n=native();if(n?.addListener){Promise.resolve(n.addListener('companionMicActive',()=>{if(valid()&&listening)pose('escuchando',awaitingSOS?'Te escucho. ¿Aviso a Central?':undefined);})).catch(()=>{});Promise.resolve(n.addListener('companionPartial',e=>{if(valid()&&listening){$('c360Partial').textContent=String(e.text||'').slice(0,180);$('c360Partial').hidden=!e.text;}})).catch(()=>{});Promise.resolve(n.addListener('companionSpeechActive',()=>{if(valid()&&reading)pose('hablando',awaitingSOS?'Esperá la pregunta y respondé':undefined);})).catch(()=>{});}}catch(_){}
+try{const n=native();if(n?.addListener){Promise.resolve(n.addListener('companionMicActive',()=>{if(valid()&&listening)pose('escuchando',awaitingSOS?'Te escucho. ¿Aviso a Central?':undefined);})).catch(()=>{});Promise.resolve(n.addListener('companionPartial',e=>{if(valid()&&listening){$('c360Partial').textContent=String(e.text||'').slice(0,180);$('c360Partial').hidden=!e.text;}})).catch(()=>{});const currentEvent=e=>valid()&&reading&&(!e?.turn||e.turn===String(speechId));
+ Promise.resolve(n.addListener('companionSpeechActive',e=>{
+  if(currentEvent(e))startSpeech(speechId,e?.cues);
+ })).catch(()=>{});
+ Promise.resolve(n.addListener('companionSpeechPosition',e=>{
+  if(currentEvent(e))face?.position(e.ms);
+ })).catch(()=>{});
+ Promise.resolve(n.addListener('companionSpeechRange',e=>{
+  if(currentEvent(e))face?.range(e.start,e.end);
+ })).catch(()=>{});
+}}catch(_){}
 S.subscribe?.(()=>sync());setInterval(sync,1000);window.addEventListener('resize',visibility);if(window.ResizeObserver){const nav=document.querySelector('#appNormal .bottom-nav');if(nav)new ResizeObserver(visibility).observe(nav);}
 window.Compania360={bindSOS(fn){if(!sendConfirmed)sendConfirmed=fn;},pauseForAssistance,async beforeLogout(){const stopped=native()?.stopCompanionBackground?.().catch(()=>{});leave();owner=null;root.hidden=true;open.hidden=true;$('nav-compania360').hidden=true;if(vidaOpen)vidaOpen.hidden=true;await stopped;},refreshSession:sync};
 sync();

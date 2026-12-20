@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 24
       - name: Validate Vida 360 logic
-        run: node --test tests/vida360.test.cjs tests/vida360-games.test.cjs tests/vida360-mount.test.cjs tests/vida360-music.test.cjs tests/compania360.test.cjs tests/compania360-sos.test.cjs tests/compania360-gateway.test.mjs tests/socio-medication.test.cjs tests/emma.test.cjs
+        run: node --test tests/vida360.test.cjs tests/vida360-games.test.cjs tests/vida360-mount.test.cjs tests/vida360-music.test.cjs tests/compania360.test.cjs tests/compania360-sos.test.cjs tests/compania360-gateway.test.mjs tests/socio-medication.test.cjs tests/emma.test.cjs tests/emma-dialogo.test.cjs
       - name: Validate Vida 360 UI in headless Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/vida-ui" playwright@1.51.1
@@ -29,6 +29,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/compania360-presentation-smoke.cjs
           NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/socio-mobile-smoke.cjs
           NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/emma-admin-smoke.cjs
+          NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/emma-voz-smoke.cjs
 
   build:
     needs: validate-vida360
@@ -114,7 +115,7 @@ jobs:
           root=Path('android/app/src/main/java/com/emp/emergencias')
           activity=root/'MainActivity.java'
           assert activity.is_file(), 'Missing generated Socio MainActivity'
-          for name in ['TuyaProtocol.java','SosDevicesPlugin.java','SosMonitorService.java','SosEventQueue.java','SosNativeSync.java','SosBootReceiver.java','FlicMonitorService.java','FlicNativeSync.java','SocioAccessibilityPlugin.java','CompanionWakeService.java','VoiceSos.java','CompanionWakeWords.java','SocioRemindersPlugin.java','Vida360StepsPlugin.java','Vida360StepService.java']:
+          for name in ['TuyaProtocol.java','SosDevicesPlugin.java','SosMonitorService.java','SosEventQueue.java','SosNativeSync.java','SosBootReceiver.java','FlicMonitorService.java','FlicNativeSync.java','SocioAccessibilityPlugin.java','CompanionWakeService.java','EmmaVoice.java','VoiceSos.java','CompanionWakeWords.java','SocioRemindersPlugin.java','Vida360StepsPlugin.java','Vida360StepService.java']:
               shutil.copyfile(Path('integrations/socio-android')/name,root/name)
           s=activity.read_text()
           if 'registerPlugin(SosDevicesPlugin.class)' not in s:
@@ -377,6 +378,16 @@ jobs:
           grep -Fq 'id="btnSOSInicio"' www/socio.html
           grep -Fq 'id="c360ConfirmSOS"' www/socio.html
           unzip -p "$APK" assets/public/js/compania360.js | cmp - www/js/compania360.js
+          python - "$APK" <<'PY'
+          import json, pathlib, sys, zipfile
+          root = pathlib.Path("www/assets/compania360/voz")
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              for file in [root / 'indice.json', *root.glob('*.ogg')]:
+                  name = 'assets/public/' + str(file.relative_to('www'))
+                  assert apk.read(name) == file.read_bytes(), name
+                  if file.suffix == '.ogg':
+                      assert apk.getinfo(name).compress_type == zipfile.ZIP_STORED, name
+          PY
           TOOLS=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           test -n "$TOOLS"
           mkdir -p signed-release

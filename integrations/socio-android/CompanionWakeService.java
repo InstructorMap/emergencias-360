@@ -23,6 +23,7 @@ public final class CompanionWakeService extends Service {
  private static boolean interactive=false,captureHold=false;
  private final Handler main=new Handler(Looper.getMainLooper());
  private Model model; private Recognizer recognizer; private SpeechService listener;
+ private final EmmaVoice clips=new EmmaVoice();
  private TextToSpeech tts; private boolean voiceReady,active,receivedAudio,speaking,loading;
  private PowerManager.WakeLock wakeLock;
  private int generation;
@@ -122,7 +123,7 @@ public final class CompanionWakeService extends Service {
   if(listener!=null){try{listener.stop();listener.shutdown();}catch(Exception ignored){}listener=null;}
   if(recognizer!=null){try{recognizer.close();}catch(Exception ignored){}recognizer=null;}
  }
- private void pauseListening(String why){waiting=false;asking=false;deadline=0;speechKey="";clearMic();if(speaking&&tts!=null)tts.stop();speaking=false;if(active)update(why);}
+ private void pauseListening(String why){waiting=false;asking=false;deadline=0;speechKey="";clearMic();clips.stop();if(speaking&&tts!=null)tts.stop();speaking=false;if(active)update(why);}
  private void resumeListening(){
   if(!active||speaking||sending)return;
   if(paused()){update("Pausada mientras conversás dentro de la app");return;}
@@ -155,7 +156,7 @@ public final class CompanionWakeService extends Service {
   String kind=CompanionWakeWords.classify(raw);if(kind.isEmpty())return;
   long now=SystemClock.elapsedRealtime();if(lastEvent!=0&&now-lastEvent<4000)return;lastEvent=now;retried=false;
   boolean help="help".equals(kind);
-  boolean canAsk=help&&session!=null&&session.valid()&&voiceReady;
+  boolean canAsk=help&&session!=null&&session.valid()&&(voiceReady||clips.available(this,CompanionWakeWords.QUESTION));
   String msg=canAsk?CompanionWakeWords.QUESTION:
     help?"Abrí SOS o llamá por teléfono. No envié ninguna alerta.":"Hola. Soy Emma, tu acompañante de emep. Abrí la app para conversar.";
   notifyEvent(help,canAsk?"Respondé a Emma o abrí SOS. Todavía no se envió una alerta.":msg.replace("emep","EMP"));
@@ -163,9 +164,17 @@ public final class CompanionWakeService extends Service {
  }
  private void say(String msg,boolean question){
   clearMic();asking=question;waiting=false;
-  if(tts==null||!voiceReady||paused()){asking=false;resumeListening();return;}
+  if(paused()){asking=false;resumeListening();return;}
   speaking=true;update("Respondiendo · micrófono pausado");
   final String key=UUID.randomUUID().toString();speechKey=key;
+  if(clips.play(this,msg,false,(ok,began)->{
+   if(!active||!speaking||!key.equals(speechKey))return;
+   if(!ok&&!began)systemSpeech(msg,key);else afterSpeaking(key,ok);
+  }))return;
+  systemSpeech(msg,key);
+ }
+ private void systemSpeech(String msg,String key){
+  if(tts==null||!voiceReady||paused()){afterSpeaking(key,false);return;}
   if(tts.speak(msg,TextToSpeech.QUEUE_FLUSH,null,key)!=TextToSpeech.SUCCESS)afterSpeaking(key,false);
   else main.postDelayed(()->{if(speaking&&key.equals(speechKey)){tts.stop();afterSpeaking(key,false);}},22000);
  }
@@ -210,6 +219,6 @@ public final class CompanionWakeService extends Service {
   },"emp-confirmed-sos").start();
  }
  @Override public void onDestroy(){
-  disarm();active=false;clearMic();if(tts!=null){tts.stop();tts.shutdown();tts=null;}if(model!=null){model.close();model=null;}if(wakeLock!=null&&wakeLock.isHeld())wakeLock.release();if(instance==this)instance=null;stopForeground(true);super.onDestroy();
+  disarm();active=false;clearMic();clips.stop();if(tts!=null){tts.stop();tts.shutdown();tts=null;}if(model!=null){model.close();model=null;}if(wakeLock!=null&&wakeLock.isHeld())wakeLock.release();if(instance==this)instance=null;stopForeground(true);super.onDestroy();
  }
 }

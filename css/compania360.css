@@ -26,7 +26,7 @@ body.modo-mayor #compania360,body.emp-access-large #compania360{font-size:18px}
 #compania360 #c360DispatchStatus:not(:empty){padding:8px;background:var(--c-panel);border:1px solid var(--c-border);border-radius:9px;margin:0}
 #compania360 .c360-conversation{display:flex;flex-direction:column;align-items:stretch;gap:9px;border-radius:23px;background:var(--c-panel);border:1px solid var(--c-border);padding:12px;min-width:0}
 #compania360 .c360-portrait{display:flex;flex-direction:column;text-align:center;align-items:center;gap:4px}
-#compania360 #c360Avatar{width:clamp(88px,20vh,144px);height:auto;aspect-ratio:1;display:block;object-fit:cover;border:3px solid #79c6c3;border-radius:50%;background:#dbece9;box-shadow:0 0 0 5px #1c8b8218}
+#compania360 #c360Avatar{width:clamp(112px,25vh,210px);height:auto;aspect-ratio:1;display:block;position:relative;overflow:hidden;isolation:isolate;border:3px solid #79c6c3;border-radius:50%;background:#dbece9;box-shadow:0 0 0 5px #1c8b8218}
 #compania360[data-state="escuchando"] #c360Avatar{box-shadow:0 0 0 6px #28a79566}
 #compania360[data-state="hablando"] #c360Avatar{box-shadow:0 0 0 6px #3d87ca66}
 #compania360 #c360Status{color:var(--c-muted);font-weight:750;min-height:1.35em;margin:2px 0 0;font-size:.91em}
@@ -75,3 +75,25 @@ body.emp-themed #appNormal .bottom-nav #nav-compania360 .nav-text{font-size:10px
   #compania360[data-state="escuchando"]:not([data-static]) #c360Avatar{animation:emma-listen 1.7s ease-in-out infinite}
   @keyframes emma-listen{50%{box-shadow:0 0 0 9px #28a79524}}
 }
+
+/* Recortes de los fotogramas alineados de 309 px. El contorno del rostro
+   permanece fijo aunque cambie la articulación de una vocal. */
+#compania360 #c360Avatar img{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#compania360 #c360Avatar .emma-mouth,#compania360 #c360Avatar .emma-eyes{opacity:0;transition:opacity 55ms linear}
+#compania360 #c360Avatar .emma-mouth{
+ -webkit-mask-image:radial-gradient(ellipse 16% 11% at 50.5% 63.4%,#000 67%,transparent 100%);
+ mask-image:radial-gradient(ellipse 16% 11% at 50.5% 63.4%,#000 67%,transparent 100%)}
+#compania360 #c360Avatar .emma-eyes{
+ -webkit-mask-image:radial-gradient(ellipse 24% 7% at 50% 40.5%,#000 73%,transparent 100%);
+ mask-image:radial-gradient(ellipse 24% 7% at 50% 40.5%,#000 73%,transparent 100%)}
+#compania360 #c360Avatar.blink .emma-eyes,#compania360 #c360Avatar .emma-mouth.on{opacity:1}
+#compania360[data-static] #c360Avatar img{transition:none}
+#compania360[data-state="escuchando"] #c360Status::before,#compania360[data-state="hablando"] #c360Status::before{content:"";display:inline-block;border-radius:50%;width:.58em;height:.58em;background:#149880;margin:0 7px 1px 0}
+#compania360[data-state="hablando"] #c360Status::before{background:#468bd5}
+#compania360 .c360-portrait{padding-top:5px;gap:7px}
+#compania360 .c360-who{font-size:.79em}
+#compania360 .c360-bubble[data-speaker="compania"]{align-self:flex-start}
+#compania360 #c360Partial{margin:0}
+@media(max-height:780px){#compania360 #c360Avatar{width:clamp(96px,18vh,148px)}}
+@media(max-height:680px){#compania360 #c360Avatar{width:90px}}
+@media(prefers-reduced-motion:reduce){#compania360 #c360Avatar .emma-mouth,#compania360 #c360Avatar .emma-eyes{display:none}}

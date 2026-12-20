@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/socio-app.css?v=20261204-v12" />
   <link rel="stylesheet" href="css/emp-triaje-socio.css?v=1" />
   <link rel="stylesheet" href="css/vida360.css?v=5" />
-  <link rel="stylesheet" href="css/compania360.css?v=emma1" />
+  <link rel="stylesheet" href="css/compania360.css?v=emma2" />
 <style>
 #empFamilyContacts{margin:16px 0;padding:16px;border-radius:16px}
 #empFamilyContacts .emp-family-title{display:flex;align-items:center;gap:12px}
@@ -536,7 +536,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
           </section>
           <div class="c360-conversation">
             <div class="c360-portrait">
-              <img id="c360Avatar" src="assets/compania360/avatar/reposo.webp" alt="" width="144" height="144">
+              <div id="c360Avatar" aria-hidden="true"><img src="assets/compania360/avatar/sonrisa-suave.webp" alt="" width="309" height="309"></div>
               <p id="c360Status" role="status" aria-live="polite">A tu disposición</p>
               <p id="c360Partial" aria-live="off" hidden></p>
             </div>
@@ -576,6 +576,9 @@ body.emp-themed dialog::backdrop{background:#08152699}
             <label class="c360-label" for="emmaPosition">Botón flotante de Emma</label>
             <select id="emmaPosition"><option value="center">En el centro</option><option value="left">A la izquierda</option><option value="right">A la derecha</option></select>
             <label class="c360-label"><input id="c360Voice" type="checkbox" checked>Responder en voz alta</label>
+            <label class="c360-label" for="emmaVoiceMode">Voz de conversación</label>
+            <select id="emmaVoiceMode"><option value="emma">Emma · voz natural en español</option><option value="system">Voz del teléfono</option></select>
+            <p class="c360-small">Emma es una asistente digital. La voz de Emma viene incluida para las frases frecuentes. Los mensajes personalizados se leen con la voz del teléfono.</p>
             <button id="c360VoiceSetup" type="button">Configurar voz de Android</button>
             <div class="c360-background" aria-labelledby="c360BackgroundTitle">
               <h3 id="c360BackgroundTitle">Acompañamiento en segundo plano</h3>
@@ -642,11 +645,13 @@ body.emp-themed dialog::backdrop{background:#08152699}
   <script src="js/vida360-cloud.js?v=1"></script>
   <script src="js/vida360-music.js?v=1"></script>
   <script src="js/vida360.js?v=8"></script>
-  <script src="js/compania360-core.js?v=emma1"></script>
-  <script src="js/compania360.js?v=emma1"></script>
+  <script src="js/compania360-core.js?v=emma2"></script>
+  <script src="js/emma-dialogo.js?v=2"></script>
+  <script src="js/emma-presencia.js?v=2"></script>
+  <script src="js/compania360.js?v=emma2"></script>
   <script src="js/emp-triaje-socio.js?v=3"></script>
   <script src="js/emp-family-contacts.js?v=family14"></script>
-  <script src="js/socio-simple.js?v=emma1"></script>
+  <script src="js/socio-simple.js?v=emma2"></script>
   <script src="js/socio-update.js?v=2"></script>
   <script src="js/socio-sos-devices.js?v=621auto"></script>
   <script src="js/socio-accessibility.js?v=emma1"></script>
