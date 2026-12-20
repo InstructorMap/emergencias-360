@@ -1,7 +1,6 @@
 /* ============================================================
    capacitor-bridge.js v8.4 — Puente Capacitor (F1 + C1 + F2)
-   - F1: scheduleMedicationReminders con smallIcon configurable
-     y fallback si el ícono no existe (fix notificaciones)
+   - Migración de recordatorios al receptor nativo de Socio
    - F1: ensureNotificationPermission() al arrancar
    - C1: showLocalNotification sin smallIcon hardcodeado
    - F2: registerPushToken con @capacitor-firebase/messaging
@@ -26,10 +25,7 @@
       ensureNotificationPermission: async function () {
         return { granted: false, reason: 'No es entorno nativo Capacitor.' };
       },
-      scheduleMedicationReminders: async function () {
-        return { ok: false, scheduled: 0, reason: 'web_mode' };
-      },
-      cancelMedicationReminders: async function () {},
+      clearLegacyMedicationReminders: async function () {},
       getScheduledCount: async function () { return 0; },
       showLocalNotification: async function () { return false; },
       registerPushToken: async function () {
@@ -158,115 +154,13 @@
     }
   }
 
-  function parseHorario(h) {
-    const [hh, mm] = String(h || '').split(':').map(Number);
-    if (!isFinite(hh) || !isFinite(mm)) return null;
-    if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
-    return { hour: hh, minute: mm };
-  }
-
-  function notifId(medId, idx) {
-    let hash = 0;
-    const s = String(medId) + '_' + idx;
-    for (let i = 0; i < s.length; i++) {
-      hash = ((hash << 5) - hash) + s.charCodeAt(i);
-      hash |= 0;
-    }
-    return Math.abs(hash) % 2147483647;
-  }
-
-  // F1: agenda próxima ocurrencia de cada horario, repitiendo todos los días.
-  // El truco: usamos 'on: { hour, minute }' + repeats: true (el plugin lo
-  // interpreta como "próxima vez que sean las HH:MM, y luego cada día").
-  // Si el plugin no soporta 'on', caemos a 'at' con la próxima fecha.
-  async function scheduleMedicationReminders(med) {
-    if (!LN) return { ok: false, error: 'LocalNotifications no disponible' };
-    if (!med || !med.id || !Array.isArray(med.horarios) || !med.horarios.length) {
-      return { ok: true, scheduled: 0 };
-    }
-
-    await ensureChannels();
-
-    const notifications = [];
-    med.horarios.forEach((h, idx) => {
-      const time = parseHorario(h);
-      if (!time) return;
-
-      const baseNotif = {
-        id: notifId(med.id, idx),
-        title: '💊 Recordatorio de medicación',
-        body: `Es hora de tomar: ${med.nombre}${med.dosis ? ' — ' + med.dosis : ''}`,
-        channelId: 'medicacion',
-        autoCancel: false,
-        ongoing: false,
-        extra: { medicationId: med.id, horario: h }
-      };
-      if (SMALL_ICON) baseNotif.smallIcon = SMALL_ICON;
-
-      // Preferido: 'on' con repeats (el plugin agenda "todos los días a las HH:MM")
-      notifications.push(Object.assign({}, baseNotif, {
-        schedule: {
-          on: { hour: time.hour, minute: time.minute },
-          repeats: true,
-          allowWhileIdle: true
-        }
-      }));
-    });
-
-    if (!notifications.length) return { ok: true, scheduled: 0 };
-
-    try {
-      await cancelMedicationReminders(med.id);
-
-      // Intento 1: con 'on' + repeats
-      try {
-        const result = await LN.schedule({ notifications });
-        return { ok: true, scheduled: result && result.notifications ? result.notifications.length : notifications.length };
-      } catch (e1) {
-        console.warn('[capacitor-bridge] schedule con "on" falló, reintentando con "at":', e1);
-        // Fallback: 'at' con la próxima fecha de cada horario (una sola vez)
-        const fallback = med.horarios.map((h, idx) => {
-          const time = parseHorario(h);
-          if (!time) return null;
-          const next = new Date();
-          next.setHours(time.hour, time.minute, 0, 0);
-          if (next.getTime() <= Date.now()) next.setTime(next.getTime() + 86400000);
-          const n = {
-            id: notifId(med.id, idx),
-            title: '💊 Recordatorio de medicación',
-            body: `Es hora de tomar: ${med.nombre}${med.dosis ? ' — ' + med.dosis : ''}`,
-            schedule: { at: next, allowWhileIdle: true },
-            channelId: 'medicacion',
-            autoCancel: false,
-            ongoing: false,
-            extra: { medicationId: med.id, horario: h }
-          };
-          if (SMALL_ICON) n.smallIcon = SMALL_ICON;
-          return n;
-        }).filter(Boolean);
-        const r2 = await LN.schedule({ notifications: fallback });
-        return { ok: true, scheduled: r2 && r2.notifications ? r2.notifications.length : fallback.length, fallback: true };
-      }
-    } catch (e) {
-      console.warn('[capacitor-bridge] Error programando recordatorios:', e);
-      return { ok: false, error: e.message };
-    }
-  }
-
-  async function cancelMedicationReminders(medId) {
-    if (!medId || !LN) return;
-    try {
-      const pending = await LN.getPending();
-      const toCancel = (pending.notifications || []).filter(n => {
-        const extra = n.extra || {};
-        return extra.medicationId === medId;
-      }).map(n => ({ id: n.id }));
-      if (toCancel.length) {
-        await LN.cancel({ notifications: toCancel });
-      }
-    } catch (e) {
-      console.warn('[capacitor-bridge] Error cancelando recordatorios:', e);
-    }
+  // Una vez migrados los horarios al receptor de Socio, retirar solo los
+  // recordatorios anteriores. No cancelar SOS, Vida 360 ni otros canales.
+  async function clearLegacyMedicationReminders() {
+    if(!LN)return;
+    const {notifications=[]}=await LN.getPending();
+    const old=notifications.filter(n=>n.extra?.medicationId).map(n=>({id:n.id}));
+    if(old.length)await LN.cancel({notifications:old});
   }
 
   async function getScheduledCount() {
@@ -417,8 +311,7 @@
     available: !!LN,
     requestPermissions,
     ensureNotificationPermission,
-    scheduleMedicationReminders,
-    cancelMedicationReminders,
+    clearLegacyMedicationReminders,
     getScheduledCount,
     showLocalNotification,
     registerPushToken

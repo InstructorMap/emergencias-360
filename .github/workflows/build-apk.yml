@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 24
       - name: Validate Vida 360 logic
-        run: node --test tests/vida360.test.cjs tests/vida360-games.test.cjs tests/vida360-mount.test.cjs tests/vida360-music.test.cjs tests/compania360.test.cjs tests/compania360-sos.test.cjs tests/compania360-gateway.test.mjs
+        run: node --test tests/vida360.test.cjs tests/vida360-games.test.cjs tests/vida360-mount.test.cjs tests/vida360-music.test.cjs tests/compania360.test.cjs tests/compania360-sos.test.cjs tests/compania360-gateway.test.mjs tests/socio-medication.test.cjs
       - name: Validate Vida 360 UI in headless Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/vida-ui" playwright@1.51.1
@@ -27,6 +27,7 @@ jobs:
           fi
           NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/vida360-presentation-smoke.cjs
           NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/compania360-presentation-smoke.cjs
+          NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/socio-mobile-smoke.cjs
 
   build:
     needs: validate-vida360
@@ -102,16 +103,22 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          import shutil
+          import shutil, os, re
+          gradle=Path('android/app/build.gradle')
+          number=int(os.environ['GITHUB_RUN_NUMBER'])
+          source,n=re.subn(r'versionCode\s+\d+',f'versionCode {number}',gradle.read_text(),count=1)
+          source,k=re.subn(r'versionName\s+["\x27][^"\x27]+["\x27]',f'versionName "1.1.{number}"',source,count=1)
+          assert n==k==1, 'Unexpected version block'
+          gradle.write_text(source)
           root=Path('android/app/src/main/java/com/emp/emergencias')
           activity=root/'MainActivity.java'
           assert activity.is_file(), 'Missing generated Socio MainActivity'
-          for name in ['TuyaProtocol.java','SosDevicesPlugin.java','SosMonitorService.java','SosEventQueue.java','SosNativeSync.java','SosBootReceiver.java','FlicMonitorService.java','FlicNativeSync.java','SocioAccessibilityPlugin.java','CompanionWakeService.java','CompanionWakeWords.java','Vida360StepsPlugin.java','Vida360StepService.java']:
+          for name in ['TuyaProtocol.java','SosDevicesPlugin.java','SosMonitorService.java','SosEventQueue.java','SosNativeSync.java','SosBootReceiver.java','FlicMonitorService.java','FlicNativeSync.java','SocioAccessibilityPlugin.java','CompanionWakeService.java','VoiceSos.java','CompanionWakeWords.java','SocioRemindersPlugin.java','Vida360StepsPlugin.java','Vida360StepService.java']:
               shutil.copyfile(Path('integrations/socio-android')/name,root/name)
           s=activity.read_text()
           if 'registerPlugin(SosDevicesPlugin.class)' not in s:
               import re
-              s,n=re.subn(r'(class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)',r'\1\n    @Override public void onCreate(android.os.Bundle state) {\n        registerPlugin(SosDevicesPlugin.class);\n        registerPlugin(SocioAccessibilityPlugin.class);\n        registerPlugin(Vida360StepsPlugin.class);\n        super.onCreate(state);\n    }',s,count=1)
+              s,n=re.subn(r'(class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)',r'\1\n    @Override public void onCreate(android.os.Bundle state) {\n        registerPlugin(SosDevicesPlugin.class);\n        registerPlugin(SocioAccessibilityPlugin.class);\n        registerPlugin(SocioRemindersPlugin.class);\n        registerPlugin(Vida360StepsPlugin.class);\n        super.onCreate(state);\n    }',s,count=1)
               assert n==1, 'Unexpected MainActivity layout'
               activity.write_text(s)
           if 'void onNewIntent(' not in s:
@@ -124,7 +131,7 @@ jobs:
           ns='http://schemas.android.com/apk/res/android'
           ET.register_namespace('android',ns)
           tree=ET.parse(manifest); m=tree.getroot(); a=m.find('application'); attr=lambda k:'{'+ns+'}'+k
-          for perm in ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_CONNECTED_DEVICE','CHANGE_NETWORK_STATE','RECEIVE_BOOT_COMPLETED','ACTIVITY_RECOGNITION','FOREGROUND_SERVICE_HEALTH','FOREGROUND_SERVICE_MICROPHONE','WAKE_LOCK','POST_NOTIFICATIONS']:
+          for perm in ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_CONNECTED_DEVICE','CHANGE_NETWORK_STATE','RECEIVE_BOOT_COMPLETED','ACTIVITY_RECOGNITION','FOREGROUND_SERVICE_HEALTH','FOREGROUND_SERVICE_MICROPHONE','WAKE_LOCK','POST_NOTIFICATIONS','SCHEDULE_EXACT_ALARM']:
               name='android.permission.'+perm
               if not any(x.get(attr('name'))==name for x in m.findall('uses-permission')): ET.SubElement(m,'uses-permission',{attr('name'):name})
           if not any(x.get(attr('name'))=='.SosMonitorService' for x in a.findall('service')): ET.SubElement(a,'service',{attr('name'):'.SosMonitorService',attr('exported'):'false',attr('foregroundServiceType'):'connectedDevice'})
@@ -134,6 +141,11 @@ jobs:
           if not any(x.get(attr('name'))=='.SosBootReceiver' for x in a.findall('receiver')):
               receiver=ET.SubElement(a,'receiver',{attr('name'):'.SosBootReceiver',attr('exported'):'false'})
               ET.SubElement(ET.SubElement(receiver,'intent-filter'),'action',{attr('name'):'android.intent.action.BOOT_COMPLETED'})
+          daily=ET.SubElement(a,'receiver',{attr('name'):'.SocioRemindersPlugin$Receiver',attr('exported'):'false'})
+          filters=ET.SubElement(daily,'intent-filter')
+          for action in ['BOOT_COMPLETED','MY_PACKAGE_REPLACED','TIME_SET','TIMEZONE_CHANGED']:
+              ET.SubElement(filters,'action',{attr('name'):'android.intent.action.'+action})
+          ET.SubElement(filters,'action',{attr('name'):'android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED'})
           tree.write(manifest,encoding='utf-8',xml_declaration=True)
           PY
 

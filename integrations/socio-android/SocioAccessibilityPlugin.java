@@ -52,11 +52,13 @@ public class SocioAccessibilityPlugin extends Plugin {
  }
  private void startVoice(){
  try{
- String grammar=new org.json.JSONArray(java.util.Arrays.asList("inicio","ir al inicio","credencial","mi credencial","abrir credencial","beneficios","cuenta","mi cuenta","sos","abrir sos","emergencia","pedir ayuda","medicación","mi medicación","mis medicamentos","ficha médica","mi ficha médica","red familiar","mi red familiar","dispositivos sos","apariencia","leer pantalla","estado de emergencia","[unk]")).toString();
+ String grammar=new org.json.JSONArray(java.util.Arrays.asList("inicio","ir al inicio","credencial","mi credencial","abrir credencial","beneficios","cuenta","mi cuenta","sos","abrir sos","emergencia","pedir ayuda","medicación","mi medicación","mis medicamentos","ficha médica","mi ficha médica","red familiar","mi red familiar","dispositivos sos","apariencia","leer pantalla","estado de emergencia","perfil","clara","compañía","mi familia","mi salud","mi bienestar","mis solicitudes","asistencia","pedir asistencia","alertas","mis alertas","[unk]")).toString();
  final int generation=++voiceGeneration;
+ final boolean confirmation="confirmation".equals(pending.getString("mode","command"));
  final boolean conversation="conversation".equals(pending.getString("mode","command"));
  partialText="";micEvidence=false;
- recognizer=conversation?new Recognizer(model,16000.0f):new Recognizer(model,16000.0f,grammar);
+ recognizer=(conversation||confirmation)?new Recognizer(model,16000.0f):new Recognizer(model,16000.0f,grammar);
+ if(confirmation)recognizer.setWords(true);
  service=new SpeechService(recognizer,16000.0f);
  boolean started=service.startListening(new RecognitionListener(){
  public void onPartialResult(String h){handler.post(()->{if(generation!=voiceGeneration||pending==null)return;try{
@@ -68,17 +70,23 @@ public class SocioAccessibilityPlugin extends Plugin {
  public void onFinalResult(String h){accept(h);}
  public void onError(Exception e){handler.post(()->{if(generation==voiceGeneration)finishVoice(null,"Error de micrófono");});}
  public void onTimeout(){handler.post(()->{if(generation==voiceGeneration)timeout.run();});}
- private void accept(String h){handler.post(()->{if(generation!=voiceGeneration||pending==null)return;try{String t=new org.json.JSONObject(h).optString("text").trim();if(!t.isEmpty()&&!t.contains("[unk]"))finishVoice(t,null);}catch(Exception ignored){}});}
+ private void accept(String h){handler.post(()->{if(generation!=voiceGeneration||pending==null)return;try{org.json.JSONObject parsed=new org.json.JSONObject(h);
+ String t=parsed.optString("text").trim();
+ if(confirmation&&!t.isEmpty()){
+  boolean forSos="sos".equals(pending.getString("target",""));
+  if(!CompanionWakeWords.confirms(t,CompanionWakeService.confidence(parsed),forSos))finishVoice(null,"Sin confirmación");
+  else finishVoice(t,null);
+ }else if(!t.isEmpty()&&!t.contains("[unk]"))finishVoice(t,null);}catch(Exception ignored){}});}
  });
  if(!started){finishVoice(null,"No se pudo iniciar el micrófono");return;}
- handler.postDelayed(timeout,conversation?20000:12000);
+ handler.postDelayed(timeout,confirmation?9000:conversation?20000:12000);
  }catch(Exception e){finishVoice(null,"No se pudo iniciar la escucha local");}
  }
  private void finishVoice(String text,String error){
  voiceGeneration++;handler.removeCallbacks(timeout);PluginCall call=pending;pending=null;
  if(service!=null){service.stop();service.shutdown();service=null;}
  if(recognizer!=null){recognizer.close();recognizer=null;}
- if(call!=null){updateCaptureHold();if(error!=null)call.reject(error);else{JSObject out=new JSObject();out.put("text",text);call.resolve(out);}}
+ if(call!=null){updateCaptureHold();if(error!=null)call.reject(error);else{JSObject out=new JSObject();out.put("text",text);out.put("confirmed","confirmation".equals(call.getString("mode","command")));call.resolve(out);}}
  }
  private void cancelVoice(){if(companionPermission!=null){PluginCall c=companionPermission;companionPermission=null;c.reject("Escucha cancelada");}if(permissionPending!=null){PluginCall call=permissionPending;permissionPending=null;call.reject("Escucha cancelada");}finishVoice(null,"Escucha cancelada");}
  @PluginMethod public void requestCompanionNotifications(PluginCall call){getActivity().runOnUiThread(()->{
@@ -87,13 +95,20 @@ public class SocioAccessibilityPlugin extends Plugin {
   notificationPermissionPending=call;requestPermissionForAlias("notifications",call,"companionNotificationPermission");
  });}
  @PermissionCallback private void companionNotificationPermission(PluginCall call){getActivity().runOnUiThread(()->{if(notificationPermissionPending!=call)return;notificationPermissionPending=null;JSObject out=new JSObject();out.put("granted",getPermissionState("notifications")==PermissionState.GRANTED);call.resolve(out);});}
+ @PluginMethod public void refreshCompanionSession(PluginCall call){
+  getActivity().runOnUiThread(()->{CompanionWakeService.refresh(new VoiceSos(call.getData()));call.resolve();});
+ }
  @PluginMethod public void startCompanionBackground(PluginCall call){getActivity().runOnUiThread(()->{
   if(getPermissionState("microphone")!=PermissionState.GRANTED||(android.os.Build.VERSION.SDK_INT>=33&&getPermissionState("notifications")!=PermissionState.GRANTED)){call.reject("Permiso de micrófono y notificaciones requerido");return;}
   if(!getActivity().hasWindowFocus()){call.reject("Volvé a la app y activá la escucha desde Ajustes");return;}
-  try{android.content.Intent i=new android.content.Intent(getContext(),CompanionWakeService.class);if(android.os.Build.VERSION.SDK_INT>=26)getActivity().startForegroundService(i);else getActivity().startService(i);call.resolve();}
-  catch(Exception e){call.reject("Android no permitió iniciar escucha en segundo plano");}
+  try{
+   VoiceSos account=new VoiceSos(call.getData());
+   if(!account.valid()){call.reject("Volvé a ingresar a tu cuenta de EMP para activar el SOS por voz.");return;}
+   CompanionWakeService.prepare(account);
+   android.content.Intent i=new android.content.Intent(getContext(),CompanionWakeService.class);if(android.os.Build.VERSION.SDK_INT>=26)getActivity().startForegroundService(i);else getActivity().startService(i);call.resolve();}
+  catch(Exception e){CompanionWakeService.disarm();call.reject("Android no permitió iniciar escucha en segundo plano");}
  });}
- @PluginMethod public void stopCompanionBackground(PluginCall call){getActivity().runOnUiThread(()->{getActivity().stopService(new android.content.Intent(getContext(),CompanionWakeService.class));call.resolve();});}
+ @PluginMethod public void stopCompanionBackground(PluginCall call){getActivity().runOnUiThread(()->{CompanionWakeService.disarm();getActivity().stopService(new android.content.Intent(getContext(),CompanionWakeService.class));call.resolve();});}
  @PluginMethod public void companionBackgroundStatus(PluginCall call){getActivity().runOnUiThread(()->{JSObject out=new JSObject();out.put("running",CompanionWakeService.running());out.put("hearing",CompanionWakeService.hearing());out.put("status",CompanionWakeService.state());call.resolve(out);});}
  @PluginMethod public void setCompanionForeground(PluginCall call){boolean on=Boolean.TRUE.equals(call.getBoolean("active",false));getActivity().runOnUiThread(()->{CompanionWakeService.interactive(on);call.resolve();});}
  @PluginMethod public void consumeCompanionWake(PluginCall call){getActivity().runOnUiThread(()->{android.content.Intent i=getActivity().getIntent();String value=i==null?null:i.getStringExtra("emp_companion_wake");if(i!=null)i.removeExtra("emp_companion_wake");JSObject out=new JSObject();out.put("target",value==null?"":value);call.resolve(out);});}

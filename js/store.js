@@ -12,8 +12,7 @@
    - getBranding / loadBranding / setBranding / uploadBrandingFile
    - C1: applyBrandingToPage / notifySOSEmitted / withButtonLoading / humanizeError
    - C2: initOfflineBanner / toastOfflineCritico / requireOnline / guardOffline
-   - Fix medicación: logDose tolerante a PGRST116 (RLS en SELECT)
-   - Fix medicación: scheduleDosesForMedication agenda próxima ocurrencia
+   - Medicación por instante y confirmación validada en el servidor
    - API síncrona intacta (getProfile, getIncidents, etc.)
    - Offline: lee de localStorage con TTL 7 días.
    ============================================================ */
@@ -69,6 +68,7 @@
     benefits: [],
     b2b: [],
     medications: [],
+    medicationsLoaded: false,
     medicationsByProfile: {},
     doseLogs: [],
     socioRequests: [],
@@ -392,7 +392,11 @@
     if (!data) throw new Error('DNI o contraseña incorrectos.');
     state.session = data.session;
     state.user = data.user;
+    if(state.profile?.userId!==data.user.id){
+      state.profile=null;state.myIncidents=[];state.incidents=[];state.medications=[];state.doseLogs=[];state.medicationsLoaded=false;
+    }
     await loadAllData();
+    if(state.profile?.role==='socio'){subscribeRealtime();startIncidentFallback();}
     saveCache();
     return state.profile;
   }
@@ -414,7 +418,7 @@
     if (state.supabase) await state.supabase.auth.signOut();
     state.session = null; state.user = null; state.profile = null;
     state.profiles = []; state.incidents = []; state.myIncidents = [];
-    state.medications = []; state.doseLogs = []; state.socioRequests = [];
+    state.medicationsLoaded = false; state.medications = []; state.doseLogs = []; state.socioRequests = [];
     clearCache();
     if (channel) channel.postMessage({ type: 'AUTH_CHANGED', ts: Date.now() });
   }
@@ -498,6 +502,7 @@
         if (myInc) state.myIncidents = myInc.map(mapIncidentFromDB);
 
         const { data: meds } = await sb.from('medications').select('*').eq('profile_id', state.profile.id).eq('activo', true);
+        state.medicationsLoaded = !!meds;
         if (meds) state.medications = meds.map(mapMedicationFromDB);
 
         const { data: doses } = await sb.from('dose_logs').select('*').eq('profile_id', state.profile.id).order('scheduled_at', { ascending: false }).limit(100);
@@ -577,7 +582,7 @@
         .on('postgres_changes', { event: '*', schema: 'public', table: 'medications' }, async () => {
           if (!state.profile) return;
           const { data } = await state.supabase.from('medications').select('*').eq('profile_id', state.profile.id).eq('activo', true);
-          if (data) state.medications = data.map(mapMedicationFromDB);
+          if (data) { state.medications = data.map(mapMedicationFromDB); state.medicationsLoaded=true; }
           saveCache();
           emitStateChanged('realtime');
         }).subscribe();
@@ -1194,7 +1199,7 @@
         const { data: inserted, error } = await state.supabase.from('medications').insert(record).select().single();
         if (error) throw new Error(error.message);
         result = inserted;
-        state.medications.push(mapMedicationFromDB(result));
+        if(!state.medications.some(m=>m.id===result.id))state.medications.push(mapMedicationFromDB(result));
       }
       saveCache();
       if (channel) channel.postMessage({ type: 'STATE_CHANGED', ts: Date.now() });
@@ -1203,105 +1208,60 @@
     async deleteMedication(id) {
       requireUser();
       if (!state.supabase) throw new Error('Supabase no configurado.');
-      const { error } = await state.supabase.from('medications').update({ activo: false }).eq('id', id);
+      const { error } = await state.supabase.from('medications').update({ activo: false }).eq('id', id).eq('profile_id',state.profile.id).select('id').single();
       if (error) throw new Error(error.message);
       state.medications = state.medications.filter(m => m.id !== id);
       saveCache();
       return true;
     },
 
-    // ============ FIX C2: logDose tolerante a PGRST116 ============
     async logDose(doseId, status, notas) {
-      requireUser();
-      if (!state.supabase) throw new Error('Supabase no configurado.');
-      const st = status || 'tomada';
-      const update = {
-        status: st,
-        taken_at: st === 'tomada' ? nowISO() : null,
-        notas: notas || ''
-      };
-      // No usamos .select().single(): si RLS bloquea el SELECT post-UPDATE,
-      // devuelve PGRST116 aunque el UPDATE se haya aplicado. Hacemos UPDATE a secas.
-      const { error } = await state.supabase.from('dose_logs').update(update).eq('id', doseId);
-      if (error) throw new Error(error.message);
-
-      // Actualizar el cache local sin depender del SELECT
-      const idx = state.doseLogs.findIndex(d => d.id === doseId);
-      const prev = idx !== -1 ? state.doseLogs[idx] : null;
-      const mapped = {
-        id: doseId,
-        medicationId: prev ? prev.medicationId : null,
-        profileId: prev ? prev.profileId : (state.profile ? state.profile.id : null),
-        scheduledAt: prev ? prev.scheduledAt : null,
-        takenAt: update.taken_at,
-        status: st,
-        notas: update.notas
-      };
-      if (idx !== -1) state.doseLogs[idx] = mapped;
-      else state.doseLogs.push(mapped);
-
+      const profile=requireUser();
+      const prev=state.doseLogs.find(d=>d.id===doseId && d.profileId===profile.id);
+      if (!prev || Date.parse(prev.scheduledAt)>Date.now() || prev.status!=='pendiente' ||
+          !state.medications.some(m=>m.id===prev.medicationId)) throw Error('Revisá la toma pendiente.');
+      const {data,error}=await state.supabase.from('dose_logs')
+        .update({status:status||'tomada', taken_at:(!status||status==='tomada')?nowISO():null, notas:notas||''})
+        .eq('profile_id',profile.id).eq('id',doseId).eq('status','pendiente').select().single();
+      if (error||!data||state.profile?.id!==profile.id||data.id!==doseId||data.status!==(status||'tomada'))
+        throw Error('No se pudo verificar la confirmación. Actualizá las tomas.');
+      const mapped=mapDoseLogFromDB(data);
+      state.doseLogs=state.doseLogs.map(d=>d.id===doseId?mapped:d);
       saveCache();
-      if (channel) channel.postMessage({ type: 'STATE_CHANGED', ts: Date.now() });
+      if(channel)channel.postMessage({type:'STATE_CHANGED',ts:Date.now()});
       return mapped;
     },
-
-    // ============ FIX C2: scheduleDosesForMedication agenda próxima ocurrencia ============
-    async scheduleDosesForMedication(medicationId, dateISO) {
-      requireUser();
-      if (!state.supabase) throw new Error('Supabase no configurado.');
-      const med = state.medications.find(m => m.id === medicationId);
-      if (!med) throw new Error('Medicación no encontrada.');
-      const horarios = Array.isArray(med.horarios) ? med.horarios : [];
-      if (!horarios.length) return [];
-
-      const now = dateISO ? new Date(dateISO) : new Date();
-      const DAY_MS = 24 * 60 * 60 * 1000;
-      const created = [];
-
-      for (const h of horarios) {
-        const parts = String(h).split(':');
-        const hh = parseInt(parts[0], 10);
-        const mm = parseInt(parts[1], 10);
-        if (isNaN(hh) || isNaN(mm)) continue;
-
-        // Próxima ocurrencia: hoy a esa hora si aún no pasó; si no, mañana
-        const next = new Date(now);
-        next.setHours(hh, mm, 0, 0);
-        if (next.getTime() <= now.getTime()) {
-          next.setTime(next.getTime() + DAY_MS);
-        }
-
-        // Evitar duplicados: ya hay una dosis para esa med ese día?
-        const dayKey = next.toDateString();
-        const exists = state.doseLogs.some(d =>
-          d.medicationId === medicationId &&
-          d.scheduledAt &&
-          new Date(d.scheduledAt).toDateString() === dayKey
-        );
-        if (exists) continue;
-
-        const record = {
-          medication_id: medicationId,
-          profile_id: state.profile.id,
-          scheduled_at: next.toISOString(),
-          status: 'pendiente'
-        };
-        const { data, error } = await state.supabase
-          .from('dose_logs')
-          .insert(record)
-          .select()
-          .maybeSingle();
-        if (!error && data) {
-          const mapped = mapDoseLogFromDB(data);
-          state.doseLogs.unshift(mapped);
-          created.push(mapped);
-        }
+    async syncDoseSchedule(dateISO,medicationId) {
+      const profile=requireUser(), M=global.SocioMedication;
+      if(!M||!state.supabase)throw Error('No se pudo conectar a los recordatorios.');
+      const day=new Date(dateISO||Date.now()),next=new Date(day);
+      next.setDate(day.getDate()+1);
+      const meds=state.medications.filter(m=>m.profileId===profile.id&&(!medicationId||medicationId===m.id));
+      const rows=[...M.doses(meds,day),...M.doses(meds,next)]
+        .filter(x=>!state.doseLogs.some(d=>M.match(d,x)))
+        .map(x=>({profile_id:profile.id,medication_id:x.medicationId,scheduled_at:x.scheduledAt,status:'pendiente'}));
+      if(rows.length){
+        const {error}=await state.supabase.from('dose_logs').upsert(rows,
+          {onConflict:'medication_id,scheduled_at',ignoreDuplicates:true});
+        if(error)throw Error(error.message);
       }
+      const from=new Date(day);from.setHours(0,0,0,0);from.setDate(day.getDate()-1);
+      const end=new Date(next);end.setHours(0,0,0,0);end.setDate(next.getDate()+1);
+      const {data,error}=await state.supabase.from('dose_logs').select('*').eq('profile_id',profile.id)
+        .gte('scheduled_at',from.toISOString()).lt('scheduled_at',end.toISOString()).order('scheduled_at');
+      if(error||!data||profile.id!==state.profile?.id)throw Error('No se pudo actualizar la agenda.');
+      const current=data.map(mapDoseLogFromDB);
+      const old=state.doseLogs.filter(d=>d.profileId===profile.id && Date.parse(d.scheduledAt)<+from);
+      state.doseLogs=[...current,...old.slice(0,100)];
       saveCache();
-      if (channel) channel.postMessage({ type: 'STATE_CHANGED', ts: Date.now() });
-      return created;
+      return current;
     },
-
+    async scheduleDosesForMedication(medicationId,dateISO){
+      return this.syncDoseSchedule(dateISO,medicationId);
+    },
+    getDoseHistory(){
+      return state.doseLogs.filter(d=>d.profileId===state.profile?.id).map(d=>({...d}));
+    },
     getDosesForDay(dateISO) {
       const day = new Date(dateISO).toDateString();
       return state.doseLogs.filter(d => new Date(d.scheduledAt).toDateString() === day);
@@ -1338,6 +1298,15 @@
       const {data,error}=await state.supabase.from('emp_service_requests').insert(record).select().single();
       if(error)throw new Error(error.message);
       return data;
+    },
+    async myServiceRequests() {
+      requireUser();
+      const owner=state.user.id;
+      const {data,error}=await state.supabase.from('emp_service_requests')
+        .select('id,tipo,estado,created_at,updated_at,fecha_traslado').eq('user_id',owner)
+        .order('updated_at',{ascending:false}).limit(25);
+      if(error||state.user?.id!==owner)throw Error('No se pudieron consultar tus solicitudes.');
+      return data||[];
     },
     async getServiceRequests() {
       requireUser();initSupabase();

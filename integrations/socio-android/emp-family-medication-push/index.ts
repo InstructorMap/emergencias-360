@@ -84,8 +84,12 @@ async function getGoogleAccessToken(serviceAccount: {
 serve(async(req)=>{
 const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 if(req.method!=='POST')return new Response('Method not allowed',{status:405});
-if(!key||req.headers.get('apikey')!==key)return new Response('Unauthorized',{status:401});
+const proof=req.headers.get('x-emp-medication-worker')||'';
+if (!key || !/^[0-9a-f]{64}$/.test(proof)) return new Response('Unauthorized',{status:401});
 const sb=createClient(Deno.env.get('SUPABASE_URL')!,key,{auth:{persistSession:false,autoRefreshToken:false}});
+const {data:allowed,error:authError}=await sb.rpc('emp_medication_verify_worker',{p_secret:proof});
+if(authError) return new Response('Worker unavailable',{status:503});
+if(allowed!==true) return new Response('Unauthorized',{status:401});
 let eventId:string|null=null,claimed=false,sent=0,failed=0,tokenCount=0;
 const retryHashes:string[]=[];
 async function hashToken(token:string){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))).map(b=>b.toString(16).padStart(2,'0')).join('');}

@@ -18,9 +18,33 @@ function minTransferTime(){return new Date(Date.now()+24*60*60*1000);}
 function localDatetime(d){const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes());}
 function boot(){
  const host=$('#empTriaje');if(!host)return;
- host.innerHTML='<div class="tr-head"><h2>Solicitar asistencia médica</h2><p>Para consultas, visitas domiciliarias y traslados programados. Ante una emergencia, utilizá SOS o llamá a EMP.</p></div><div class="tr-types"><button type="button" data-kind="consulta">'+img('consulta')+'<span>Consulta médica</span></button><button type="button" data-kind="domicilio">'+img('domicilio')+'<span>Visita domiciliaria</span></button><button type="button" data-kind="traslado">'+img('programado')+'<span>Traslado programado</span></button></div>'+trasladoForm()+'<form id="tr-form" hidden>'+img('evaluacion')+'<h3>Evaluación inicial</h3>'+questions.map(field).join('')+'<label for="tr-telefono">Teléfono de contacto</label><input id="tr-telefono" type="tel" maxlength="30" required><button type="submit">Evaluar solicitud</button></form><div id="tr-result" role="status" aria-live="polite"></div>';
+ host.innerHTML='<div class="tr-head"><h2>¿Qué necesitás?</h2><p>Elegí el tipo de atención.</p></div><div class="tr-types"><button type="button" data-kind="consulta">'+img('consulta')+'<span>Consulta médica<small>Hablar con un profesional.</small></span></button><button type="button" data-kind="domicilio">'+img('domicilio')+'<span>Visita domiciliaria<small>Solicitar atención en tu domicilio.</small></span></button><button type="button" data-kind="traslado">'+img('programado')+'<span>Traslado programado<small>Organizar un traslado no urgente.</small></span></button><button type="button" data-go="solicitudes"><img src="assets/familiar/14_seguimiento_asistencia.webp" alt=""><span>Mis solicitudes<small>Ver el estado de cada pedido.</small></span></button></div>'+trasladoForm()+'<form id="tr-form" hidden>'+img('evaluacion')+'<h3>Evaluación inicial</h3>'+questions.map(field).join('')+'<div id="tr-address" hidden><label for="tr-domicilio">Domicilio de atención</label><input id="tr-domicilio" maxlength="200"></div><label for="tr-telefono">Teléfono de contacto</label><input id="tr-telefono" type="tel" maxlength="30" required><button type="submit">Revisar solicitud</button></form><div id="tr-result" role="status" aria-live="polite"></div>';
  let kind='';
- host.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>{kind=b.dataset.kind;host.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('selected',x===b));$('#tr-form').hidden=kind==='traslado';$('#tr-traslado').hidden=kind!=='traslado';$('#tr-result').innerHTML='';const target=kind==='traslado'?$('#tr-traslado'):$('#tr-form');target.scrollIntoView({behavior:'smooth',block:'nearest'});}));
+ const menu=host.querySelector('.tr-types'),head=host.querySelector('.tr-head');
+ function reset(){
+   kind='';menu.hidden=head.hidden=false;
+   $('#tr-form').hidden=$('#tr-traslado').hidden=true;$('#tr-result').replaceChildren();
+ }
+ window.EMPAssistance={reset,isOpen:()=>menu.hidden};
+ function registered(request,form){
+   document.dispatchEvent(new CustomEvent('emp-request',{detail:request}));
+   form.hidden=true;form.reset();
+   const link=document.createElement('button');link.type='button';link.dataset.go='solicitudes';
+   link.textContent='Ver mis solicitudes';$('#tr-result').append(link);
+ }
+ host.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>{
+   kind=b.dataset.kind;
+   const profile=window.E360Store.getActiveProfile()||{};
+   const visit=kind==='domicilio',transfer=kind==='traslado';
+   menu.hidden=head.hidden=true;
+   $('#tr-form').hidden=transfer;$('#tr-traslado').hidden=!transfer;
+   $('#tr-form h3').textContent=visit?'Visita domiciliaria':'Consulta médica';
+   $('#tr-address').hidden=!visit;$('#tr-domicilio').required=visit;
+   $('#tr-domicilio').value=profile.homeAddress||'';$('#tr-telefono').value=profile.telefono||'';
+   $('#tt-contacto').value=profile.telefono||'';$('#tt-paciente').value=profile.nombre||'';
+   $('#tt-origen').value=profile.homeAddress||'';$('#tr-result').replaceChildren();
+   window.scrollTo(0,0);
+ }));
  const dateInput=$('#tt-fecha');
  dateInput.addEventListener('focus',()=>{dateInput.min=localDatetime(minTransferTime());});
  $('#tr-traslado').addEventListener('submit',async e=>{
@@ -36,8 +60,9 @@ function boot(){
   try{
    const fields=['paciente','origen','destino','motivo','movilidad','requerimientos','contacto'];
    const datos=Object.fromEntries(fields.map(k=>[k,$('#tt-'+k).value.trim()]));
+   if(!confirm(['¿Enviar la solicitud de traslado?',datos.paciente,datos.origen+' → '+datos.destino,selected.toLocaleString('es-AR'),datos.motivo,datos.movilidad,datos.requerimientos,datos.contacto].filter(Boolean).join('\n')))return;
    const request=await store.createServiceRequest({tipo:'traslado',datos,fechaTraslado:selected.toISOString()});
-   const p=document.createElement('p');p.textContent='Solicitud recibida por Central EMP. Número: '+request.id+'. Pendiente de evaluación y confirmación; NO es una reserva confirmada.';result.appendChild(p);
+   const p=document.createElement('p');p.textContent='Solicitud registrada. El traslado queda pendiente de confirmación por Central.';result.appendChild(p);registered(request,$('#tr-traslado'));
   }catch(err){result.textContent='No se pudo registrar el traslado: '+(err.message||err);}
   finally{btn.disabled=false;}
   result.scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -56,14 +81,16 @@ function boot(){
   const h=document.createElement('h3');h.textContent=red?'Posible emergencia: pedí ayuda ahora':yellow?'Consulta que requiere valoración prioritaria':'Consulta para evaluación y programación';result.appendChild(h);
   const msg=document.createElement('p');msg.textContent=red?'Los síntomas referidos pueden requerir atención inmediata. No esperes ni completes otros formularios.': 'Clasificación orientativa: debe ser confirmada por personal sanitario de EMP. La solicitud todavía no fue enviada.';result.appendChild(msg);
   if(red){const sos=document.createElement('button');sos.type='button';sos.textContent='Ir al SOS';sos.onclick=()=>{const tab=document.querySelector('#nav-sos');if(tab)tab.click();};result.appendChild(sos);}
-  const phone=document.createElement('a');phone.href='tel:2245444600';phone.textContent='Llamar a EMP: 2245-444600';result.appendChild(phone);
+  const phone=document.createElement('a');phone.href=$('#btnCallBase').href;phone.textContent=$('#btnCallBase').textContent;result.appendChild(phone);
   if(!red){
    const btn=e.currentTarget.querySelector('[type=submit]');btn.disabled=true;
    try{
     const keys=['motivo','detalle','inicio','empeora','alarma','telefono'];
     const datos=Object.fromEntries(keys.map(k=>[k,val(k)]));
+    if(kind==='domicilio')datos.domicilio=val('domicilio');
+    if(!confirm(['¿Enviar a Central?',kind==='domicilio'?'Visita domiciliaria':'Consulta médica',datos.domicilio,datos.motivo,datos.detalle,datos.inicio,'¿Empeora? '+datos.empeora,datos.telefono].filter(Boolean).join('\n'))){msg.textContent='No se envió la solicitud. Podés corregirla.';return;}
     const request=await window.E360Store.createServiceRequest({tipo:kind,datos,prioridad:yellow?'AMARILLO':'VERDE'});
-    msg.textContent='Solicitud registrada en Central EMP. Número: '+request.id+'. Pendiente de valoración y confirmación por personal sanitario.';
+    msg.textContent='Solicitud registrada. Aguardá la evaluación de Central.';registered(request,$('#tr-form'));
    }catch(err){msg.textContent='No se pudo enviar la solicitud: '+(err.message||err)+'. Contactá a EMP por teléfono.';}
    finally{btn.disabled=false;}
   }

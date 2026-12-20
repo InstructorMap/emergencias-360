@@ -1,0 +1,169 @@
+/* Socio · inicio, navegación y contraste. Las fotos no llevan texto superpuesto. */
+.socio-simple {
+  --s-page:#eff5fb;--s-card:#fff;--s-ink:#122a47;--s-muted:#405974;--s-line:#c8d9eb;
+  --s-tint:#e0effd;--s-blue:#094988;--s-ok:#056541;--s-alert:#fff1f2;--s-red:#b2102b;
+  --s-border-red:#f6bfc5;--s-copy:#752437;--s-nav:72px;
+}
+html[data-theme=dark] .socio-simple {
+  --s-page:#101d30;--s-card:#1b3049;--s-ink:#f3f8ff;--s-muted:#c4d8ee;--s-line:#3d5877;
+  --s-tint:#203f5e;--s-blue:#90ccff;--s-ok:#91edc4;--s-alert:#4b2130;--s-red:#ffced4;
+  --s-border-red:#925262;--s-copy:#ffe0e4;
+}
+html[data-socio-size=large]{font-size:18px!important}
+html[data-socio-size=xl]{font-size:21px!important}
+body.socio-simple.emp-themed,body.socio-simple #appNormal {
+  background:var(--s-page)!important;color:var(--s-ink)!important;font-family:Roboto, "DejaVu Sans", Arial, sans-serif;
+  --e-input:var(--s-card);--e-text:var(--s-ink);--e-border:var(--s-line);--e-muted:var(--s-muted);
+  --e-card:var(--s-card);--e-surface:var(--s-card);--e-raised:var(--s-tint);--e-accent:var(--s-blue);
+}
+body.socio-simple #appNormal[hidden],body.socio-simple #appNormal [hidden],body.socio-simple #appNormal .bottom-nav div[hidden],
+body.socio-simple #appNormal .bottom-nav .nav-btn[hidden],body.socio-simple #appNormal .app-main [hidden],
+body:has(#appNormal[hidden]) #empAccessibilityToggle{display:none!important}
+body.socio-simple #appNormal *{box-sizing:border-box;scroll-margin-top:85px}
+body.socio-simple #appNormal button{font-family:inherit;cursor:pointer}
+body.socio-simple #appNormal .app-header{
+  position:sticky!important;top:0!important;background:var(--s-card)!important;
+  border:0!important;border-bottom:1px solid var(--s-line)!important;z-index:91;box-shadow:none!important;
+  margin:0!important;padding:calc(5px + env(safe-area-inset-top)) 15px 5px!important;color:var(--s-ink)!important;
+}
+#appNormal .simple-top{display:flex;align-items:center;gap:12px;max-width:570px;margin:auto;min-height:50px}
+.simple-top strong{font-size:1.12rem;line-height:1.2;flex:1;overflow-wrap:anywhere}
+#headerBrand img{height:40px;max-width:100px;object-fit:contain;border-radius:7px;background:white;padding:2px;display:block}
+#appNormal .simple-top button{display:grid;place-items:center;min-width:46px;min-height:46px;border:none;border-radius:13px;font-size:1rem;font-weight:800;background:transparent;color:var(--s-blue);padding:0}
+#appNormal #simpleBack{font:400 40px/1 Roboto, Arial, sans-serif}
+#appNormal #simpleSOS{color:white;background:#bd1837;padding-inline:12px}
+#accessDock img{width:42px;display:block}
+body.socio-simple #appNormal .app-main{margin:0 auto!important;width:100%!important;max-width:600px!important;padding:15px 16px calc(var(--s-nav) + 32px + env(safe-area-inset-bottom))!important;background:none!important}
+body.socio-simple.c360-active #appNormal .app-main{padding:0!important}
+#appNormal .tab-panel{margin:0;min-width:0;overflow-wrap:anywhere;color:var(--s-ink)}
+#appNormal .tab-panel:not(#tab-compania360) h1{font-size:1.65rem;line-height:1.2;margin:0 0 5px;letter-spacing:-.025em;color:var(--s-ink)}
+#appNormal #tab-inicio h2{font-size:1.12rem;line-height:1.3;margin:0 0 9px;color:var(--s-ink)}
+#connStatus.simple-status{display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:1rem;font-weight:650;color:var(--s-ok);margin-bottom:13px}
+#connStatus:has(.dot-offline){color:var(--s-red)}
+#connStatus .dot{width:9px;height:9px;background:currentColor;border-radius:100%;display:inline-block}
+body.socio-simple #appNormal #tab-inicio .card-sos-destacada{
+  display:grid!important;grid-template-columns:38% minmax(0,1fr)!important;align-items:center;gap:0 12px!important;
+  text-align:left!important;background:var(--s-alert)!important;box-shadow:none!important;border:1px solid var(--s-border-red)!important;
+  padding:12px!important;border-radius:20px!important;margin:0 0 15px!important;
+}
+#appNormal #tab-inicio .card-sos-destacada::before,#appNormal #tab-inicio .card-sos-destacada::after{content:none!important}
+body.socio-simple #appNormal #tab-inicio .card-sos-destacada #btnSOSInicio{
+  --dia:clamp(90px,32vw,148px);width:var(--dia)!important;height:var(--dia)!important;
+  min-width:0!important;max-width:100%!important;max-height:none!important;min-height:0!important;
+  padding:0!important;justify-self:center;grid-area:1 / 1!important;touch-action:none;user-select:none;margin:0!important;
+}
+body.socio-simple #appNormal #tab-inicio #btnSOSInicio:is(:not([data-sos-state]),[data-sos-state=reposo]),
+body.socio-simple #appNormal #tab-sos #btnSOS:is(:not([data-sos-state]),[data-sos-state=reposo]){background-image:url('../assets/socio/boton_sos.webp')!important}
+body.socio-simple #appNormal #tab-inicio .card-sos-destacada .simple-emergency{
+  text-align:left;border:none;display:grid;gap:4px;background:transparent!important;color:var(--s-copy)!important;
+  font-size:1rem;line-height:1.28;padding:2px;grid-area:1 / 2;
+}
+.simple-emergency strong,.simple-emergency b{font-size:1.37rem;color:var(--s-red);line-height:1.13}
+.simple-emergency b{font-size:1.95rem;display:block;margin-top:2px}
+.simple-emergency small{font-size:.9rem;font-weight:750}
+body.socio-simple #appNormal #tab-inicio #incidentEstadoInicio:not(.card-sos-estado-activo){display:none!important}
+body.socio-simple #appNormal #tab-inicio #incidentEstadoInicio.card-sos-estado-activo{display:block!important;grid-column:1/-1;width:100%;background:#ab1830!important;color:white!important;border:none;padding:12px!important;font-size:1rem!important;border-radius:12px;margin:6px 0 0}
+.simple-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#appNormal .simple-grid button,#appNormal .simple-list button, #appNormal .simple-secondary,body.socio-simple #appNormal #empTriaje .tr-types button{
+  display:flex;align-items:center;gap:12px;border-radius:16px;background:var(--s-card)!important;border:1px solid var(--s-line)!important;
+  color:var(--s-ink)!important;padding:13px;min-width:0;width:100%;font-size:1.07rem;line-height:1.25;font-weight:750;
+  box-shadow:0 2px 4px #0b3c7805;min-height:50px;white-space:normal;text-align:left;
+}
+#appNormal .simple-grid button{flex-direction:column;gap:6px;justify-content:center;padding:9px 3px;text-align:center;min-height:100px;font-size:1rem}
+#appNormal .simple-grid img{height:clamp(54px,8.4dvh,78px);max-width:93%;object-fit:contain;border-radius:10px}
+#appNormal .simple-clara{display:flex;width:100%;align-items:center;gap:12px;margin:14px 0 0;background:var(--s-tint);color:var(--s-ink);border:0;text-align:left;padding:12px;border-radius:18px}
+.simple-clara img{width:clamp(64px,19vw,82px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:100%;flex:none}
+.simple-clara strong{display:block;font-size:1.22rem}
+.simple-clara small,#appNormal .simple-list small,#appNormal #empTriaje .tr-types button small{display:block;font-size:.95rem;font-weight:450;color:var(--s-muted);margin-top:5px;line-height:1.32}
+.simple-clara svg,.simple-nav-icon svg{stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;fill:none;width:26px;height:26px}
+.simple-clara svg{width:21px;align-self:flex-end;flex:none;margin-left:auto}
+body.socio-simple #appNormal .bottom-nav{
+  height:auto!important;min-height:var(--s-nav)!important;display:grid!important;grid-template-columns:1fr 1fr 1.18fr 1fr!important;
+  background:var(--s-card)!important;color:var(--s-ink)!important;border-top:1px solid var(--s-line)!important;
+  padding:5px max(5px,calc((100% - 580px)/2)) calc(5px + env(safe-area-inset-bottom))!important;gap:0!important;
+  margin:0!important;width:100%!important;max-width:none!important;transform:none!important;box-shadow:none!important;
+}
+body.socio-simple #appNormal .bottom-nav>.nav-btn,body.socio-simple #appNormal .bottom-nav>.nav-btn.active:not(#nav-sos){
+  color:var(--s-muted)!important;font-size:clamp(12px,3.35vw,15px)!important;font-weight:680!important;border:none!important;background:transparent!important;
+  min-width:0!important;letter-spacing:0!important;line-height:1.25!important;gap:2px!important;padding:3px 0!important;opacity:1!important;
+}
+body.socio-simple #appNormal .bottom-nav>.nav-btn.active:not(#nav-sos){color:var(--s-blue)!important}
+.simple-nav-icon{width:64px;max-width:95%;padding:5px 0;display:grid;place-items:center;position:relative;border-radius:22px}
+.active .simple-nav-icon{background:var(--s-tint)}
+#unreadBadge{position:absolute;right:2px;top:0;min-width:19px;line-height:19px;font-weight:800;background:#ba1234;color:white;border-radius:999px;padding:0 4px;font-size:12px}
+#appNormal .simple-note,#appNormal .simple-status-card{line-height:1.45;background:var(--s-tint);color:var(--s-ink);border-radius:16px;padding:16px;margin:14px 0}
+#appNormal .simple-note a{display:block;margin-top:6px;color:var(--s-blue);font-weight:700}
+#appNormal .simple-list,body.socio-simple #appNormal #empTriaje .tr-types{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:12px;margin:16px 0}
+#appNormal .simple-list img,body.socio-simple #appNormal #empTriaje .tr-types img{width:62px!important;height:62px!important;object-fit:contain;border-radius:12px;flex:none}
+#appNormal .simple-list button::after,#appNormal #empTriaje .tr-types button::after{content:'›';margin-left:auto;color:var(--s-blue);font-size:1.55rem}
+#appNormal .simple-list .unread{border-left:5px solid var(--s-blue)!important}
+#appNormal .simple-secondary{justify-content:center;text-align:center;margin:10px 0;color:var(--s-blue)!important}
+#appNormal .simple-person{display:flex;align-items:center;gap:14px;padding:10px 0}
+#appNormal #avatarCircle{display:grid;place-items:center;color:#fff;background:#0b508e;border-radius:50%;width:56px;height:56px;flex-shrink:0;font-size:1.15rem}
+#appNormal #pillSocio{display:inline-block;color:var(--s-ink)!important;background:var(--s-tint)!important;padding:5px 10px;border-radius:10px}
+body.socio-simple #appNormal .app-main #empTriaje{border:none!important;background:transparent!important;box-shadow:none!important;margin:0!important;padding:0!important}
+body.socio-simple #appNormal #empTriaje .tr-types button{flex-direction:row!important;padding:15px 12px!important;text-align:left!important;min-height:90px!important;justify-content:start!important}
+body.socio-simple #appNormal #empTriaje .tr-types button span{color:inherit!important;text-align:left;font-size:1.07rem}
+#appNormal .tr-head h2,#appNormal .tr-head p,#appNormal #empTriaje :is(h3,p){color:var(--s-ink)!important}
+#appNormal #empTriaje #tr-result:not(:empty){background:var(--s-tint);border-radius:18px;padding:16px;color:var(--s-ink)}
+body.socio-simple #appNormal .app-main :is(.medicacion-card,.dosis-item,.medicacion-banner,.plan-info-row,.emp-family-contact,.gps-status,.incident-panel,.banner-legal,.banner-detalle,.asari-footer,.simple-history){
+  background:var(--s-tint)!important;color:var(--s-ink)!important;border:0!important;border-radius:12px;padding:12px;margin:10px 0;
+}
+body.socio-simple #appNormal :is(.dosis-info,.dosis-hora,.dosis-check,.med-top,.med-meta,.med-notas,.dosis-title,.pk,.pv,.medicacion-banner p,.asari-line,.asari-logo,.asari-legal,.privacy-note,.emp-family-title,.emp-family-title h2,.emp-family-title p){color:var(--s-ink)!important;opacity:1!important;font-size:1rem!important;line-height:1.4!important}
+#appNormal .simple-center{text-align:center;font-size:1.05rem;font-weight:650}
+#appNormal .dosis-item,#appNormal .med-top{display:flex;flex-wrap:wrap;gap:9px;align-items:center;justify-content:space-between}
+#appNormal .dosis-info{min-width:0;display:grid;gap:4px;flex:1 1 135px}
+#appNormal #doseHistory p,#appNormal #account-theme label{display:block;margin:14px 0;line-height:1.4}
+#appNormal summary{cursor:pointer;padding:14px 2px;min-height:48px;font-size:1.05rem}
+#appNormal .account-content #empGlobalTheme{position:static!important;transform:none!important;color:var(--s-ink)!important;background:var(--s-tint)!important}
+body.socio-simple #appNormal .account-content .base-selector{display:block!important;margin:12px 0}
+#appNormal #account-info .asari-footer{display:block!important;position:static!important}
+#appNormal #account-info #btnToggleBanner{color:var(--s-blue)!important;font-size:1rem}
+body.socio-simple #appNormal #tab-sos .call-actions a{white-space:normal!important;height:auto!important;font-size:1rem!important;min-height:48px!important}
+body.socio-simple #appNormal #tab-sos .call-actions{grid-template-columns:1fr!important;gap:10px}
+.socio-simple .modal-overlay{z-index:15000!important;overflow-y:auto}
+.socio-simple .modal-card{background:var(--s-card)!important;color:var(--s-ink)!important;max-height:90dvh;overflow:auto}
+.socio-simple .modal-card :is(label,h2,span){color:var(--s-ink)!important}
+.socio-simple .modal-card :is(input,textarea){background:var(--s-page)!important;color:var(--s-ink)!important;border:1px solid var(--s-line)!important;min-height:46px}
+.socio-simple .med-time-row{display:flex;align-items:center;gap:10px}
+.socio-simple .med-time-row input{min-width:0;flex:1}
+.socio-simple .med-remove-time{width:50px!important}
+#appNormal #empTriaje .tr-types button:active,#appNormal .simple-grid button:active,#appNormal .simple-list button:active{background:var(--s-tint)!important}
+body.socio-simple #empAccessibilityToggle:not([data-moved]){display:none!important}
+body.socio-simple:has(#empAccessibilityPanel:not([hidden])) #empAccessibilityToggle:not([data-moved]){display:block!important}
+body.socio-simple:has(#empAccessibilityToggle[data-moved]) #accessDock{display:none}
+body.socio-simple #appNormal .tab-panel:not(#tab-compania360) :is(p,button,summary,input,select,textarea){overflow-wrap:anywhere}
+@media(max-width:355px),(max-height:730px){
+  body.socio-simple #appNormal .app-main{padding:10px 11px calc(94px + env(safe-area-inset-bottom))!important}
+  #appNormal .simple-grid button{min-height:84px;gap:3px;padding:7px 2px}
+  #appNormal .simple-grid img{height:47px}
+  .simple-emergency strong{font-size:1.14rem}.simple-emergency b{font-size:1.55rem}
+  #appNormal #tab-inicio .simple-emergency span{font-size:.93rem}
+  #appNormal .simple-clara{margin:10px 0 0;padding:10px;gap:8px}
+  .simple-clara img{width:57px}
+  #appNormal #tab-inicio h1{font-size:1.4rem}
+  #appNormal .simple-top{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){#appNormal *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+#appNormal #tab-vida360 #vida360 .v360-hero h1{color:#fff!important}
+#appNormal #empFamilyContacts .emp-family-contact :is(label,small){display:flex;align-items:flex-start;gap:9px;font-size:1rem;line-height:1.4;margin-block:14px}
+#appNormal #empFamilyContacts .emp-family-contact input[type=checkbox]{flex:none;margin:0;width:24px;height:24px}
+#appNormal #tab-inicio #homeReminder{padding:9px 12px;font-size:.95rem;line-height:1.3}
+#appNormal #tab-med :is(.btn-secondary,.section-hint),#appNormal #empTriaje label{font-size:1rem!important}
+#appNormal #tab-med .dosis-item button{background:#0b5189!important;color:white!important}
+#appNormal #empUpdateCard a:not([hidden]){display:block;text-align:center;margin:12px 0;padding:12px;white-space:normal}
+#appNormal #tab-ficha #account-theme .emp-access-preference{display:flex;gap:10px;align-items:center}
+#appNormal #tab-ficha #account-theme input[type=checkbox]{width:22px;height:22px}
+#appNormal .simple-emergency,#appNormal #compania360,#appNormal #vida360{font-family:Roboto,Arial,sans-serif}
+body.socio-simple.emp-themed .modal-card {background:var(--s-card)!important; color:var(--s-ink)!important}
+body.socio-simple.emp-themed .modal-card :is(label,label span,h2,.med-schedule-label,input,textarea,select) {
+  color:var(--s-ink)!important;-webkit-text-fill-color:var(--s-ink)!important;font-size:1rem!important;
+}
+body.socio-simple.emp-themed .modal-card :is(input,textarea,select) {background:var(--s-page)!important;caret-color:var(--s-ink)!important}
+html[data-theme=dark] body.socio-simple .modal-card :is(input,textarea,select){color-scheme:dark}
+body.socio-simple #appNormal #socioThemeSetting{flex-wrap:wrap}
+body.socio-simple #appNormal #account-theme .emp-access-preference{font-size:1rem}
+body.socio-simple #appNormal .simple-top #accessDock img{height:42px;object-fit:contain}
+body.socio-simple #appNormal #tab-inicio #homeReminder{margin:8px 0 0;display:block;width:100%;border:0;text-align:left;font-weight:650;color:var(--s-blue)}
+body.socio-simple #appNormal #tab-inicio #homeReminder[hidden]{display:none!important}
+body.socio-simple #appNormal .simple-status-card :is(h2,p){color:var(--s-ink)!important}

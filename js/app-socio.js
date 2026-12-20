@@ -6,7 +6,7 @@
    - Fix medicación: muestra "Hoy" + "Próximas" y calcula
      próxima ocurrencia (hoy si no pasó, mañana si ya pasó)
    - Fix boot: initBanner() ahora se llama (antes quedó colgado)
-   - F1-fix: ensureNotificationPermission() al arrancar (nativo)
+   - Sincronización de alarmas Android al iniciar y volver a la app
    - Aviso legal EMP corregido en PDF y verificación pública
    ============================================================ */
 
@@ -332,9 +332,10 @@
 
   window.addEventListener('online', syncSocioDevice);
   function hideLogin() {
-    void syncSocioDevice();
+    void syncSocioDevice().finally(()=>window.SocioUI?.alarms());
     const overlay = $('#loginOverlay');
     if (overlay) overlay.hidden = true;
+    if($('#baseSelector'))$('#baseSelector').value=Store.getActiveContext().activeBaseId;
     const app = $('#appNormal');
     if (app) app.hidden = false;
     try { window.Vida360?.refreshSession(); } catch (_) {}
@@ -357,7 +358,8 @@
         try {
           const profile = await Store.login(dni, password);
           if (msg) { msg.textContent = ''; }
-          if (profile && profile.mustChangePassword) {
+          if (!profile) throw Error('No se pudo cargar tu cuenta. Revisá tu conexión.');
+          if (profile.mustChangePassword) {
             showChangePassword();
           } else {
             hideLogin();
@@ -412,6 +414,7 @@
       await runLoading(btn, async () => {
         await window.Compania360?.beforeLogout();
         await window.Vida360?.beforeLogout();
+        await window.SocioUI?.logout();
         await Store.logout();
         location.reload();
       }, 'Saliendo…');
@@ -433,6 +436,7 @@
         });
         panels.forEach((p) => { p.hidden = p.dataset.tab !== target; });
 
+        window.SocioUI?.select(target);
         if (target === 'beneficios') renderBenefits(activeLocality);
         if (target === 'ficha') { loadProfileIntoForm(); renderMedicacion(); renderMisIncidentes(); renderPagos(); }
         if (target === 'credencial') { renderCredencial(); startCredencialTimer(); } else { stopCredencialTimer(); }
@@ -469,7 +473,7 @@
     function update() {
       const online = navigator.onLine;
       if (dot) dot.className = 'dot ' + (online ? 'dot-online' : 'dot-offline');
-      if (text) text.textContent = online ? 'Online' : 'Offline';
+      if (text) text.textContent = online ? 'Con internet' : 'Sin internet';
     }
     window.addEventListener('online', update);
     window.addEventListener('offline', update);
@@ -494,7 +498,7 @@
     const btn = $('#btnCallBase');
     const btnInicio = $('#btnCallBaseInicio');
     const tel = phone ? String(phone).replace(/[^0-9+]/g, '') : '';
-    if (btn && tel) btn.setAttribute('href', 'tel:' + tel);
+    if(btn&&tel){btn.href='tel:'+tel;btn.textContent='Llamar a EMP · '+phone;}
     if (btnInicio && tel) {
       btnInicio.setAttribute('href', 'tel:' + tel);
       btnInicio.textContent = '📞 ' + phone;
@@ -611,7 +615,7 @@
   }
 
   function startHold(e, btnId) {
-    if (sosFired) return;
+    if (sosFired||holdTimer||document.hidden||!e.isTrusted||e.button>0) return;
     if (e.type === 'touchstart') e.preventDefault();
     const btn = document.getElementById(btnId || 'btnSOS');
     if (!btn || btn.disabled) return;
@@ -624,7 +628,7 @@
       if (elapsed < HOLD_MS) holdRAF = requestAnimationFrame(tick);
     }
     holdRAF = requestAnimationFrame(tick);
-    holdTimer = setTimeout(() => { sosFired = true; cancelHold(true, btnId); fireSOS(btnId); }, HOLD_MS);
+    holdTimer = setTimeout(() => { if(document.hidden||btn.closest('[hidden]')){cancelHold(false,btnId);return;} sosFired = true; cancelHold(true, btnId); fireSOS(btnId); }, HOLD_MS);
   }
 
   function cancelHold(force, btnId) {
@@ -644,12 +648,26 @@
     btn.addEventListener('mouseup', () => cancelHold(false, btnId));
     btn.addEventListener('mouseleave', () => cancelHold(false, btnId));
     btn.addEventListener('touchcancel', () => cancelHold(false, btnId));
+    btn.addEventListener('keydown',e=>{if(!e.repeat&&[' ','Enter'].includes(e.key)){e.preventDefault();startHold(e,btnId);}});
+    btn.addEventListener('keyup',e=>{if([' ','Enter'].includes(e.key))cancelHold(false,btnId);});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelHold(false,btnId);});
+    window.addEventListener('blur',()=>cancelHold(false,btnId));
   }
 
   function initCompanionSOS() {
     const btn = document.getElementById('c360ConfirmSOS');
     if (!btn) return;
     const status = document.getElementById('c360DispatchStatus');
+    window.Compania360?.bindSOS?.(async owner=>{
+      const profile=Store.getActiveProfile();
+      if(!owner||owner!==Store.getUser()?.id||!Store.isLoggedIn()||profile?.role!=='socio'||profile.mustChangePassword||
+         document.hidden||document.getElementById('tab-compania360')?.hidden||holdTimer||sosFired||btn.disabled)return;
+      if(!navigator.onLine)return 'No hay conexión. No se envió el aviso. Usá las llamadas.';
+      sosFired=true;
+      status.textContent='Enviando alerta. Si no llega la confirmación, llamá por teléfono.';
+      await fireSOS('c360ConfirmSOS');
+      return status.textContent;
+    });
     btn.addEventListener('click', e => {
       // Only a real touch/click/keyboard activation may enter the confirmation step.
       const profile = Store.getActiveProfile();
@@ -696,7 +714,7 @@
           manualAddress: manualAddress,
           profileDni: activeProfile ? activeProfile.dni : null,
           b2bEstablishmentId: b2bContext ? b2bContext.id : null,
-          requireServer: companion,
+          requireServer: true,
           detail: companion ? 'Alerta SOS confirmada por socio desde Compañía 360.' : b2bContext ? ('Ingreso B2B: ' + b2bContext.name) : 'Alerta SOS emitida por socio.'
         });
       }, 'Emitiendo SOS…');
@@ -741,7 +759,7 @@
   // ============================================================
   const STATE_LABELS = {
     RECIBIDA_SERVIDOR: { text: 'Alerta emitida. Aguardando confirmación de central.', color: 'amber' },
-    ACEPTADA_POR_CENTRAL: { text: 'Central confirmó recepción.', color: 'blue' },
+    ACEPTADA_POR_CENTRAL: { text: 'Central confirmó recepción. Todavía no hay un móvil asignado.', color: 'blue' },
     CLASIFICADA: { text: 'Incidente clasificado. Asignando recurso.', color: 'blue' },
     MOVIL_ASIGNADO: { text: 'Móvil asignado. Preparando salida.', color: 'green' },
     EN_CAMINO: { text: 'Móvil en camino.', color: 'green' },
@@ -851,6 +869,7 @@
   // INICIO
   // ============================================================
   function renderInicio() {
+    window.SocioUI?.refresh();
     const profile = Store.getActiveProfile();
     const ctx = Store.getActiveContext();
     const estadoInicio = $('#incidentEstadoInicio');
@@ -931,117 +950,72 @@
   // ============================================================
   // MEDICACIÓN
   // ============================================================
-  function buildUpcomingDoses(meds, max) {
-    const out = [];
-    const now = Date.now();
-    const DAY = 24 * 60 * 60 * 1000;
-    (meds || []).forEach((m) => {
-      const horarios = Array.isArray(m.horarios) ? m.horarios : [];
-      horarios.forEach((h) => {
-        const parts = String(h).split(':');
-        const hh = parseInt(parts[0], 10);
-        const mm = parseInt(parts[1], 10);
-        if (isNaN(hh) || isNaN(mm)) return;
-        const next = new Date();
-        next.setHours(hh, mm, 0, 0);
-        if (next.getTime() <= now) next.setTime(next.getTime() + DAY);
-        out.push({ med: m, at: next, hora: h });
-      });
-    });
-    out.sort((a, b) => a.at - b.at);
-    return max ? out.slice(0, max) : out;
+  const M=window.SocioMedication;
+  let confirming=false;
+  async function confirmDose(row){
+    if(confirming||!onlineOrToast())return false;
+    const current=M.today(Store.getMedications(),Store.getDoseHistory(),new Date(row.scheduledAt))
+      .find(d=>d.id&&d.id===row.id&&!d.confirmed&&Date.parse(d.scheduledAt)<=Date.now());
+    if(!current)return false;
+    confirming=true;
+    try{
+      await Store.logDose(row.id,'tomada','');
+      renderMedicacion();window.SocioUI.refresh();await window.SocioUI.alarms();
+      toast('Toma confirmada');return true;
+    }catch{
+      toast('No se pudo verificar la toma. Volvé a consultar tu medicación.');
+      void window.SocioUI.syncDay();return false;
+    }finally{confirming=false;}
   }
-
   function renderMedicacion() {
-    const hoy = $('#medicacionHoy');
-    const lista = $('#medicacionLista');
-    const count = $('#medicacionCount');
-    if (!hoy || !lista) return;
-
-    const banner = $('#medicacionBanner');
-    if (banner) {
-      banner.hidden = !!(window.E360Capacitor && window.E360Capacitor.isNative);
-    }
-
-    const meds = Store.getMedications();
-    if (count) count.textContent = String(meds.length);
-
-    const today = new Date().toISOString();
-    let doses = [];
-    try { doses = Store.getDosesForDay(today) || []; } catch (_) { doses = []; }
-
-    hoy.innerHTML = '';
-
-    if (!doses.length && !meds.length) {
-      hoy.appendChild(el('p', { className: 'empty-hint', textContent: 'Sin dosis programadas. Agregá medicación para ver recordatorios.' }));
-    } else {
-      // 1) Dosis de hoy (pendientes / tomadas)
-      if (doses.length) {
-        hoy.appendChild(el('h3', { className: 'dosis-title', textContent: 'Hoy' }));
-        doses.forEach(d => {
-          const med = meds.find(m => m.id === d.medicationId);
-          const hora = new Date(d.scheduledAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-          const taken = d.status === 'tomada';
-          const btnTake = el('button', {
-            type: 'button', className: 'btn-secondary', textContent: 'Marcar tomada',
-            onclick: async () => {
-              if (!onlineOrToast()) return;
-              await runLoading(btnTake, async () => {
-                try {
-                  await Store.logDose(d.id, 'tomada', '');
-                  renderMedicacion();
-                  toast('Dosis registrada');
-                } catch (e) {
-                  toast('Error: ' + fmtErr(e));
-                }
-              }, 'Guardando…');
-            }
-          });
-          hoy.appendChild(el('div', { className: 'dosis-item ' + (taken ? 'dosis-tomada' : 'dosis-pendiente') }, [
-            el('div', { className: 'dosis-info' }, [
-              el('strong', { textContent: (med ? med.nombre : '—') + (med && med.dosis ? ' — ' + med.dosis : '') }),
-              el('span', { className: 'dosis-hora', textContent: hora })
-            ]),
-            taken ? el('span', { className: 'dosis-check', textContent: '✅ Tomada' }) : btnTake
-          ]));
-        });
-      } else if (meds.length) {
-        hoy.appendChild(el('p', { className: 'empty-hint', textContent: 'Sin dosis para hoy. Mirá las próximas abajo.' }));
+    const hoy=$('#medicacionHoy'),lista=$('#medicacionLista'),hist=$('#doseHistory');
+    if(!hoy||!lista)return;
+    $('#medicacionBanner').hidden=!!window.E360Capacitor?.isNative;
+    const meds=Store.getMedications(),logs=Store.getDoseHistory(),now=new Date();
+    $('#medicacionCount').textContent=String(meds.length);
+    const yesterday=new Date(now);yesterday.setDate(now.getDate()-1);
+    const recent=M.today(meds,logs,yesterday).filter(d=>!d.confirmed&&+now-Date.parse(d.scheduledAt)<5400000);
+    const doses=[...recent,...M.today(meds,logs,now)];
+    const tomorrow=new Date(now);tomorrow.setDate(now.getDate()+1);
+    hoy.replaceChildren();hist.replaceChildren();
+    if(!doses.length)hoy.append(el('p',{textContent:meds.length?'No hay más tomas para hoy.':'Agregá un recordatorio para ver tus tomas.'}));
+    else hoy.append(el('h3',{className:'dosis-title',textContent:now.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})}));
+    for(const d of doses){
+      const due=Date.parse(d.scheduledAt)<=+now,m=d.med;
+      const div=el('div',{className:'dosis-item'},[el('div',{className:'dosis-info'},[
+        el('strong',{textContent:(recent.includes(d)?'Ayer · ':'')+d.hora+' · '+m.nombre+(m.dosis?' · '+m.dosis:'')}),
+        el('span',{textContent:d.confirmed?'Toma confirmada':!due?'Próxima toma':d.id?'Sin confirmar':'Pendiente de sincronizar'})
+      ])]);
+      if(!d.confirmed&&due){
+        const b=el('button',{type:'button',className:'btn-secondary',textContent:d.id?'Ya la tomé':'Actualizar',
+          onclick:()=>runLoading(b,()=>d.id?confirmDose(d):window.SocioUI.syncDay(),'Actualizando…')});
+        div.append(b);
       }
-
-      // 2) Próximas dosis (calculadas desde horarios, hoy o mañana)
-      const upcoming = buildUpcomingDoses(meds, 6);
-      if (upcoming.length) {
-        hoy.appendChild(el('h3', { className: 'dosis-title', textContent: 'Próximas' }));
-        upcoming.forEach(u => {
-          const fechaTxt = u.at.toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' · ' + u.hora;
-          hoy.appendChild(el('div', { className: 'dosis-item dosis-pendiente' }, [
-            el('div', { className: 'dosis-info' }, [
-              el('strong', { textContent: u.med.nombre + (u.med.dosis ? ' — ' + u.med.dosis : '') }),
-              el('span', { className: 'dosis-hora', textContent: fechaTxt })
-            ]),
-            el('span', { className: 'dosis-check', style: 'color:#64748B;', textContent: '⏳ Programada' })
-          ]));
-        });
-      }
+      hoy.append(div);
     }
-
+    if(meds.length&&!doses.some(d=>Date.parse(d.scheduledAt)>+now)){
+      const next=M.doses(meds,tomorrow)[0];
+      if(next)hoy.append(el('p',{textContent:'Próxima toma mañana a las '+next.hora+'.'}));
+    }
+    for(const d of logs.filter(d=>d.takenAt||d.status==='tomada').sort((a,b)=>Date.parse(b.scheduledAt)-Date.parse(a.scheduledAt)).slice(0,50)){
+      const m=meds.find(m=>m.id===d.medicationId);
+      hist.append(el('p',{textContent:(m?.nombre||'Medicación anterior')+' · '+new Date(d.scheduledAt).toLocaleString('es-AR')+' · Confirmada'}));
+    }
+    if(!hist.children.length)hist.textContent='Todavía no hay confirmaciones.';
     lista.innerHTML = '';
     if (!meds.length) {
       lista.appendChild(el('p', { className: 'empty-hint', textContent: 'No hay medicaciones cargadas.' }));
     } else {
       meds.forEach(m => {
         const btnDel = el('button', {
-          type: 'button', className: 'btn-muted', textContent: '✕', title: 'Eliminar',
+          type: 'button', className: 'btn-secondary', textContent: 'Eliminar', title: 'Eliminar',
           onclick: async () => {
             if (!onlineOrToast()) return;
             if (!confirm('¿Eliminar ' + m.nombre + '?')) return;
             await runLoading(btnDel, async () => {
               try {
                 await Store.deleteMedication(m.id);
-                if (window.E360Capacitor && window.E360Capacitor.isNative) {
-                  try { await window.E360Capacitor.cancelMedicationReminders(m.id); } catch (_) {}
-                }
+                await window.SocioUI.syncDay();
                 renderMedicacion();
                 toast('Medicación eliminada');
               } catch (e) { toast('Error: ' + fmtErr(e)); }
@@ -1051,6 +1025,7 @@
         lista.appendChild(el('div', { className: 'medicacion-card' }, [
           el('div', { className: 'med-top' }, [
             el('strong', { textContent: m.nombre }),
+            el('button',{type:'button',className:'btn-secondary',textContent:'Editar',onclick:()=>openMedicacionModal(m)}),
             btnDel
           ]),
           el('div', { className: 'med-meta' }, [
@@ -1087,44 +1062,24 @@
         if (!onlineOrToast()) return;
         const nombre = $('#medNombre').value.trim();
         if (!nombre) { toast('Ingresá el nombre'); return; }
-        const horarios = Array.from(document.querySelectorAll('#medHorariosList input[type="time"]')).map(input => input.value.trim()).filter(Boolean);
+        const values = Array.from(document.querySelectorAll('#medHorariosList input[type="time"]')).map(input => input.value.trim()).filter(Boolean);
+        const horarios=M.times({horarios:values});
+        if(horarios.length!==values.length){toast('Revisá los horarios repetidos o inválidos.');return;}
         if (!horarios.length) { toast('Agregá al menos un horario válido'); return; }
         await runLoading(saveBtn, async () => {
           try {
-            const savedMed = await Store.saveMedication({
+            await Store.saveMedication({
               id: existing ? existing.id : undefined,
               nombre, dosis: $('#medDosis').value.trim(),
               frecuencia: $('#medFrecuencia').value.trim(),
               horarios, notas: $('#medNotas').value.trim()
             });
 
-            if (savedMed && horarios.length) {
-              try { await Store.scheduleDosesForMedication(savedMed.id, new Date().toISOString()); } catch (e) {
-                console.warn('[app-socio] scheduleDoses falló:', e);
-              }
-            }
-
-            if (window.E360Capacitor && window.E360Capacitor.isNative) {
-              try {
-                const perm = await window.E360Capacitor.requestPermissions();
-                if (perm.granted) {
-                  await window.E360Capacitor.scheduleMedicationReminders(savedMed);
-                  if (perm.exactAlarm) {
-                    toast('Recordatorio programado. Sonará con la app cerrada.');
-                  } else {
-                    toast('Recordatorio programado (puede atrasarse unos minutos).');
-                  }
-                } else {
-                  toast('Permiso denegado. El recordatorio solo sonará con la app abierta.');
-                }
-              } catch (e) {
-                console.warn('[app-socio] Error programando notificación:', e);
-              }
-            }
-
-            if (overlay.parentNode) document.body.removeChild(overlay);
+            overlay.remove();
             renderMedicacion();
-            toast('Medicación guardada');
+            const outcome=await window.SocioUI.syncDay();
+            const issue=outcome==='error'?' Revisá los permisos de las alarmas.':outcome==='approx'?' Los avisos pueden demorarse.':'';
+            toast('Medicación guardada.'+issue);
           } catch (e) { toast('Error: ' + fmtErr(e)); }
         }, 'Guardando…');
       }
@@ -1139,7 +1094,7 @@
         el('span', { className: 'med-schedule-label', textContent: 'Horarios de toma' }),
         el('div', { id: 'medHorariosList' }, (existing && existing.horarios && existing.horarios.length ? existing.horarios : ['']).map(h => el('div', { className: 'med-time-row' }, [
           el('input', { type: 'time', value: h, 'aria-label': 'Horario de toma' }),
-          el('button', { type: 'button', className: 'btn-secondary med-remove-time', textContent: '✕', 'aria-label': 'Quitar horario', onclick: () => { const rows = document.querySelectorAll('#medHorariosList .med-time-row'); if (rows.length > 1) rows[0].remove(); else rows[0].querySelector('input').value = ''; } })
+          el('button', { type: 'button', className: 'btn-secondary med-remove-time', textContent: '✕', 'aria-label': 'Quitar horario', onclick: (e) => { const rows = document.querySelectorAll('#medHorariosList .med-time-row'); if (rows.length > 1) e.currentTarget.closest('.med-time-row').remove(); else rows[0].querySelector('input').value = ''; } })
         ]))),
         el('button', { type: 'button', className: 'btn-secondary med-add-time', textContent: '+ Agregar otro horario', onclick: () => {
           const wrap = $('#medHorariosList');
@@ -1521,6 +1476,7 @@
   // ============================================================
   function renderAll() {
     renderPillSocio();
+    window.SocioUI?.start(renderMedicacion);
     renderInicio();
     renderCredencial();
     renderBenefits(activeLocality);
@@ -1531,10 +1487,10 @@
     if (profile) loadProfileIntoForm();
 
     const latest = Store.getMyIncidents()[0] || Store.getLatestIncident();
-    if (latest && (latest.status === 'EN_CAMINO' || latest.status === 'EN_ESCENA')) {
+    if (latest && !['CERRADA','CANCELADA'].includes(latest.status)) {
       currentIncident = latest;
       renderIncident(latest);
-      startEtaRefresh();
+      if(['EN_CAMINO','EN_ESCENA'].includes(latest.status))startEtaRefresh();
     }
   }
 
@@ -1575,7 +1531,7 @@
     initAccesosRapidos();
     initB2BFromQuery();
 
-    if (session.loggedIn) {
+    if (session.loggedIn && Store.getActiveProfile()) {
       if (session.mustChangePassword) {
         showChangePassword();
       } else {
@@ -1586,20 +1542,9 @@
       showLogin();
     }
 
-    // F1-fix: pedir permiso de notificaciones al arrancar (solo nativo).
-    // Evita que el usuario tenga que volver a guardar una medicación para
-    // que se dispare el diálogo de permisos en Android 13+.
-    if (window.E360Capacitor && window.E360Capacitor.isNative &&
-        typeof window.E360Capacitor.ensureNotificationPermission === 'function') {
-      try {
-        const perm = await window.E360Capacitor.ensureNotificationPermission();
-        if (!perm.granted) {
-          console.warn('[app-socio] Permisos de notificación no otorgados:', perm.reason);
-        }
-      } catch (_) {}
-    }
   });
 
+  window.SocioDoseActions={confirmDose};
   window.addEventListener('beforeunload', () => { stopEtaRefresh(); });
 })();
 

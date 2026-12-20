@@ -8,7 +8,7 @@ const personal=/\d{4,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\//i;
 const supportive=/\b(triste\w*|solo|sola|soledad|angustia\w*|preocup\w*|miedo|llorar|llorando|estoy mal|no estoy bien|me siento mal|ansiedad|panico|depresion)\b/;
 const crisis=/\b(me quiero morir|suicid\w*|matarme|no quiero vivir|hacerme dano|me voy a hacer dano)\b/;
 const happy=/\b(feliz|content\w*|alegr\w*|muy bien|genial|excelente)\b/;
-const routes=new Map(Object.entries({'inicio':'inicio','ir al inicio':'inicio','vida 360':'vida360','mi bienestar':'vida360','juegos':'games','mis juegos':'games','jugar':'games','medicacion':'med','mi medicacion':'med','mis medicamentos':'med','red familiar':'family','mi familia':'family','mi red familiar':'family','credencial':'credencial','mi credencial':'credencial','cuenta':'ficha','mi cuenta':'ficha','hidratacion':'water','mis pasos':'steps','como estoy':'mood'}));
+const routes=new Map(Object.entries({'mi salud':'salud','notificaciones':'alertas','alertas':'alertas','pedir asistencia':'asistencia','mis solicitudes':'solicitudes','perfil':'ficha','inicio':'inicio','ir al inicio':'inicio','vida 360':'vida360','mi bienestar':'vida360','juegos':'games','mis juegos':'games','jugar':'games','medicacion':'med','mi medicacion':'med','mis medicamentos':'med','red familiar':'family','mi familia':'family','mi red familiar':'family','credencial':'credencial','mi credencial':'credencial','cuenta':'ficha','mi cuenta':'ficha','hidratacion':'water','mis pasos':'steps','como estoy':'mood'}));
 const actions=new Map(Object.entries({
  'llamar emp':'call-emp','llamar a emp':'call-emp','llamar central':'call-emp','llamar a central':'call-emp','llamar a emergencias medicas privadas':'call-emp',
  'llamar al 107':'call-107','llamar 107':'call-107','llamar same':'call-107','llamar al same':'call-107','llamar al ciento siete':'call-107',
@@ -31,7 +31,11 @@ function incidentStatus(incidents,online){const active=(Array.isArray(incidents)
 function supportReply(t){if(/\b(solo|sola|soledad)\b/.test(t))return 'Lamento que te sientas así. Si te gustaría hablar con alguien de confianza, podemos abrir tu red familiar. ¿Qué te ayudaría a sentirte acompañado hoy?';if(/\b(miedo|preocup\w*|angustia\w*|ansiedad|panico)\b/.test(t))return 'Lamento que estés pasando por esto. Podés contarme lo que quieras, sin presión. ¿Hay alguien de confianza con quien te gustaría hablar?';return 'Lamento que estés pasando por eso. ¿Qué necesitás ahora? Podemos buscar apoyo de una persona de confianza o ayudarte a contactar a EMP.';}
 
 function classify(value){
- const t=normalize(value);
+ const t=normalize(value).replace(/^(hola )?clara /,'').replace(/\bemep\b/g,'emp');
+ if(['ya la tome','ya lo tome','ya tome mi medicacion','ya tome la medicacion','confirmar mi toma','ya tome la pastilla'].includes(t))return {kind:'dose',mood:'calma',reply:'Revisemos la toma antes de registrarla.'};
+ if(['si','no','cancelar','si enviar alerta','si ya la tome'].includes(t))return {kind:'local',mood:'calma',reply:'No hice ningún cambio. ¿En qué te ayudo?'};
+ if(['como te llamas','quien sos','hola clara'].includes(t))return {kind:'local',mood:'saludo',reply:'Hola. Soy Clara, tu acompañante de EMP. ¿Cómo estás?'};
+ if(['no necesito ayuda','no quiero una ambulancia','no necesito una ambulancia','cancelar alerta'].includes(t))return {kind:'local',mood:'calma',reply:'No envié una nueva alerta. Si ya tenías una emergencia abierta, consultá su estado con Central.'};
  if(crisis.test(t))return {kind:'sos',mood:'preocupacion',reply:'Lamento que estés pasando por esto. Buscá ayuda humana ahora: si estás en peligro inmediato, abrí SOS o llamá a emergencias. Si podés, pedile a una persona de confianza que te acompañe. No se ha enviado una alerta.'};
  if(actions.has(t))return {kind:'action',target:actions.get(t),mood:'preocupacion',reply:'Te muestro las opciones. Confirmá la acción en pantalla; no inicié ninguna llamada.'};
  if(emergency.test(t))return {kind:'sos',mood:'preocupacion',reply:'Si necesitás ayuda urgente, usá el botón SOS o llamá al servicio correspondiente. No se ha enviado una alerta.'};

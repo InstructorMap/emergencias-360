@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0B3C78" />
   <meta name="description" content="EMP - Emergencias Médicas Privadas. Alerta SOS, credencial virtual y red de beneficios. Esta app NO sustituye al 107 / 911 / Bomberos." />
   <script src="js/emp-theme.js?v=login-1"></script>
-  <title>Mi Credencial EMP — Emergencias Médicas Privadas</title>
+  <title>EMP Socio — Emergencias Médicas Privadas</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
@@ -126,8 +126,9 @@ body.emp-themed dialog::backdrop{background:#08152699}
 #sosDeviceSetup .emp-device-preferences summary{color:var(--e-text,inherit)}
 #sosDeviceSetup [hidden]{display:none!important}
 #sosDeviceSetup :is(button,summary,input):focus-visible{outline:3px solid #4c9be7;outline-offset:2px}
-</style><style id="empDeviceRecovery619">#sosDeviceSetup [data-recovery-status]{white-space:pre-line;line-height:1.8;padding:12px;border:1px solid var(--e-border,#b7c9dc);border-radius:12px;color:var(--e-text,inherit)}#sosDeviceSetup [data-recovery-status]:empty{display:none}</style></head>
-<body class="emp-themed">
+</style><style id="empDeviceRecovery619">#sosDeviceSetup [data-recovery-status]{white-space:pre-line;line-height:1.8;padding:12px;border:1px solid var(--e-border,#b7c9dc);border-radius:12px;color:var(--e-text,inherit)}#sosDeviceSetup [data-recovery-status]:empty{display:none}</style><link rel="stylesheet" href="css/socio-simple.css?v=1">
+</head>
+<body class="emp-themed socio-simple">
 
   <!-- C2: banner offline -->
   <div id="offlineBanner" role="status" aria-live="polite"></div>
@@ -141,8 +142,8 @@ body.emp-themed dialog::backdrop{background:#08152699}
           <path d="M2 40 h22 l5 -10 l7 18 l6 -14 l4 6 h94" stroke="#EA580C" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </div>
-      <h1>Ingresá a tu credencial</h1>
-      <p class="login-sub">Usá tu DNI y la contraseña que te dio EMP.</p>
+      <h1>Bienvenido a EMP</h1>
+      <p class="login-sub">Ingresá a tu cuenta.</p>
       <form id="loginForm" novalidate>
         <label>DNI<input type="text" id="loginDni" inputmode="numeric" maxlength="12" required autocomplete="username" placeholder="Ingresá tu DNI" /></label>
         <label>Contraseña<input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Tu contraseña" /></label>
@@ -150,7 +151,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
         <p class="login-msg" id="loginMsg" role="status" aria-live="polite"></p>
       </form>
       <button type="button" data-auth-theme>Cambiar tema</button>
-      <p class="login-hint">¿No tenés contraseña? Contactá a EMP: <a href="tel:2245444602">2245-444602</a> o <a href="https://wa.me/5492245406323" target="_blank" rel="noopener">WhatsApp</a>.</p>
+      <details class="login-hint"><summary>Necesito ayuda para ingresar</summary>Contactá a EMP <a href="tel:2245444602">2245-444602</a> o <a href="https://wa.me/5492245406323" target="_blank" rel="noopener">WhatsApp</a>.</details>
       <p class="login-hint"><a href="index.html">← Volver al sitio</a></p>
     </div>
   </div>
@@ -174,149 +175,128 @@ body.emp-themed dialog::backdrop{background:#08152699}
   <div class="public-verify-mode" id="publicVerifyMode" hidden></div>
 
   <!-- APP NORMAL -->
-  <div id="appNormal">
+  <div id="appNormal" data-page="inicio" hidden>
 
     <header class="app-header" role="banner">
-      <div class="header-top">
-        <a class="emp-brand" href="socio.html" aria-label="EMP - Mi Credencial" id="headerBrand">
-          <svg viewBox="0 0 140 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
-            <text x="0" y="34" font-family="Montserrat, sans-serif" font-size="30" font-weight="900" fill="#0B3C78" letter-spacing="1">EMP</text>
-            <path d="M2 40 h22 l5 -10 l7 18 l6 -14 l4 6 h94" stroke="#EA580C" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <span class="emp-brand-text">
-            <span class="emp-brand-name">EMP</span>
-            <span class="emp-brand-claim">Mi Credencial</span>
-          </span>
-        </a>
-        <div class="header-right">
-          <a href="index.html" class="btn-volver-sitio" title="Volver al sitio institucional">← Sitio</a>
-          <a href="https://github.com/InstructorMap/emergencias-360/releases/latest/download/app-debug.apk" class="btn-apk-header" title="Descargar app Android" target="_blank" rel="noopener">📱 APK</a>
-          <button type="button" id="btnModoMayor" class="btn-modo-mayor" aria-pressed="false" title="Modo Adulto Mayor (WCAG AAA)">👴 Mayor</button>
-          <button type="button" id="btnLogout" class="btn-logout" title="Cerrar sesión">Salir</button>
-          <div class="avatar-circle" id="avatarCircle" aria-hidden="true">—</div>
-          <span class="pill-socio-habilitado" id="pillSocio">Estado sin verificar</span>
-        </div>
-      </div>
-
-      <div class="header-status">
-        <div class="status-item" id="connStatus" aria-live="polite">
-          <span class="dot" id="connDot"></span>
-          <span id="connText">Verificando conexión</span>
-        </div>
-        <label class="base-selector">
-          <span class="sr-only">Sede operativa actual</span>
-          <select id="baseSelector" aria-label="Seleccionar sede operativa">
-            <option value="DOLORES">Dolores</option>
-            <option value="LA_COSTA">La Costa</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="banner-legal" id="bannerLegal">
-        <div class="banner-row">
-          <button type="button" class="btn-toggle-banner" id="btnToggleBanner" aria-expanded="false" aria-controls="bannerDetalle">Ver aviso legal</button>
-        </div>
-        <div class="banner-detalle" id="bannerDetalle" hidden>
-          <p><strong>ASARI S.A.S.</strong> es el <em>Proveedor Tecnológico</em> de la plataforma. <strong>EMP - Emergencias Médicas Privadas</strong> es el <em>Prestador Operativo</em> en Dolores y Partido de La Costa.</p>
-          <p class="aviso-critico">⚠️ Esta aplicación <strong>NO sustituye</strong> a los servicios públicos de emergencia: llamá al <strong>107</strong> (SAME), <strong>911</strong> (Policía) o <strong>100</strong> (Bomberos) ante una urgencia real.</p>
-        </div>
+      <div class="simple-top">
+        <button id="simpleBack" class="simple-icon" type="button" aria-label="Volver" hidden>‹</button>
+        <span id="headerBrand"><img src="assets/vida360/logo-emp.webp" alt="EMP"></span>
+        <strong id="simpleTitle">EMP Socio</strong>
+        <button type="button" id="simpleSOS" data-go="sos" hidden>SOS</button>
+        <button type="button" id="accessDock" aria-label="Accesibilidad y lectura por voz"><img src="assets/accesibilidad.png" alt=""></button>
       </div>
     </header>
-
     <main class="app-main" role="main">
-
-      <!-- ============ TAB INICIO ============ -->
       <section class="tab-panel" id="tab-inicio" data-tab="inicio" role="tabpanel" aria-labelledby="nav-inicio">
-        <h1 class="panel-title">Inicio <span class="tag-linea-a">Línea A</span></h1>
-
+        <h1 id="socioGreeting">Hola</h1>
+        <div class="simple-status" id="connStatus" aria-live="polite"><span class="dot" id="connDot"></span><span id="connText">Verificando conexión</span><span id="siteName"></span></div>
         <div class="card-sos-destacada">
-          <div class="card-sos-header">
-            <span class="card-sos-title">Urgencias y Guardias SOS</span>
-            <span class="card-sos-sub">Línea A — Emergencias 24 hs</span>
-          </div>
-          <button type="button" id="btnSOSInicio" class="btn-sos-mini" aria-label="Mantener presionado 1.5 segundos para emitir alerta SOS">
+          <button type="button" id="btnSOSInicio" class="btn-sos-mini" aria-label="Mantener presionado 1,5 segundos para emitir alerta SOS">
             <span class="sos-progress" id="sosProgressInicio" aria-hidden="true"></span>
             <span class="sos-label">SOS</span>
           </button>
-          <div class="card-sos-hint">Mantené presionado 1.5s para emitir la alerta</div>
-          <div class="card-sos-estado" id="incidentEstadoInicio">Consultando estado</div>
+          <button type="button" class="simple-emergency" data-go="sos" aria-label="Ver emergencia, estado y teléfonos">
+            <strong>Emergencia <b>SOS</b></strong>
+            <span>Mantené presionado el botón rojo 1,5 segundos.</span>
+            <small>Atención 24 horas ›</small>
+          </button>
+          <button type="button" data-go="sos" class="card-sos-estado" id="incidentEstadoInicio">Consultando estado</button>
         </div>
+        <h2>¿Qué necesitás hoy?</h2>
+        <div class="simple-grid">
+          <button type="button" data-go="asistencia"><img src="assets/socio/teleconsulta_medico.webp" alt="">Pedir asistencia</button>
+          <button type="button" data-go="salud"><img src="assets/vida360/vida360.webp" alt="">Mi salud</button>
+          <button type="button" data-go="family"><img src="assets/vida360/familia.webp" alt="">Mi familia</button>
+          <button type="button" id="vida360Open" aria-controls="tab-vida360" hidden><img src="assets/vida360/actividad.webp" alt="">Mi bienestar</button>
+        </div>
+        <button class="simple-clara" id="compania360Open" type="button" aria-controls="tab-compania360" hidden>
+          <img src="assets/compania360/avatar/sonrisa.webp" alt="">
+          <span><strong>Compañía 360</strong><small>¿Querés conversar? Estoy acá.</small></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>
+        </button>
+        <button type="button" class="simple-note" id="homeReminder" data-go="med" hidden></button>
+      </section>
 
-        <section id="empTriaje" aria-label="Solicitar consulta o visita domiciliaria"></section>
-
-        <div class="card-linea-directa">
-          <div class="cld-title">Línea de Atención Directa EMP 24 hs</div>
-          <a href="tel:2245444600" class="cld-phone" id="btnCallBaseInicio">📞 2245-444600</a>
-          <div class="cld-actions">
-            <a href="tel:107" class="cld-btn cld-btn-107">107 SAME</a>
-            <a href="tel:911" class="cld-btn cld-btn-911">911 Policía</a>
+      <section class="tab-panel" id="tab-asistencia" data-tab="asistencia" aria-label="Pedir asistencia" hidden>
+        <section id="empTriaje" aria-label="Solicitar atención"></section>
+        <div class="simple-note"><strong>¿Es una emergencia?</strong><br>Usá SOS o llamá a EMP. <a id="btnCallBaseInicio" href="tel:2245444600">Llamar a EMP</a></div>
+        <button id="servicioTeleconsulta" class="servicio-item simple-secondary" type="button">Médico virtual de mi plan</button>
+      </section>
+      <section class="tab-panel" id="tab-solicitudes" data-tab="solicitudes" aria-label="Mis solicitudes" hidden>
+        <h1>Seguimiento</h1><p id="requestStatus" role="status"></p>
+        <div id="requestList"></div><button class="btn-secondary" id="reloadRequests" type="button">Actualizar solicitudes</button>
+      </section>
+      <section class="tab-panel" id="tab-salud" data-tab="salud" aria-label="Mi salud" hidden>
+        <h1>Cuidá tu salud</h1><p class="simple-note" id="nextDose"></p>
+        <div class="simple-list">
+          <button type="button" data-go="med"><img src="assets/vida360/medicacion.webp" alt=""><span>Mi medicación<small>Recordatorios y tomas de hoy</small></span></button>
+          <button type="button" data-go="ficha" data-account-open="account-ficha"><img src="assets/socio/mis_datos_medicos.webp" alt=""><span>Mis datos médicos<small>Alergias, antecedentes y contacto</small></span></button>
+          <button type="button" data-go="plan"><img src="assets/socio/mi_credencial.webp" alt=""><span>Mi plan y cobertura<small>Plan actual y servicios</small></span></button>
+          <button type="button" data-go="beneficios"><img src="assets/beneficios.png" alt=""><span>Beneficios<small>Farmacias y comercios adheridos</small></span></button>
+        </div>
+      </section>
+      <section class="tab-panel" id="tab-plan" data-tab="plan" aria-label="Mi plan" hidden>
+        <div class="section-card">
+          <h2 class="section-title">Mi Plan EMP</h2>
+          <div class="plan-info-row">
+            <span class="pk">Plan actual</span>
+            <span class="pv" id="currentPlanLabel">—</span>
           </div>
+          <button type="button" class="btn-secondary" id="btnRecategorizar">⬆ Solicitar cambio de plan</button>
         </div>
 
-        <button class="v360-home-entry" id="vida360Open" type="button" aria-controls="tab-vida360" hidden>
-          <img src="assets/vida360/vida360.webp" alt="" width="66" height="66">
-          <span><strong>Vida 360</strong><small>Mi bienestar y entretenimiento</small></span><span aria-hidden="true">›</span>
-        </button>
 
-        <button class="v360-home-entry" id="compania360Open" type="button" aria-controls="tab-compania360" hidden>
-          <img src="assets/compania360/avatar/sonrisa.webp" alt="" width="66" height="66">
-          <span><strong>Compañía 360</strong><small>Conversá conmigo, a tu ritmo</small></span><span aria-hidden="true">›</span>
-        </button>
+        <button type="button" id="servicioFarmacia" class="simple-secondary servicio-item"><span class="si-label">Farmacias adheridas</span></button>
+        <button type="button" id="servicioCursos" class="simple-secondary servicio-item">Cursos RCP y primeros auxilios</button>
+      </section>
+      <section class="tab-panel" id="tab-med" data-tab="med" aria-label="Mi medicación" hidden>
+        <div id="account-med"><div class="section-card">
+          <h2 class="section-title">Mi Medicación <span class="section-badge" id="medicacionCount">0</span></h2>
 
-        <div class="grid-accesos-rapidos">
-          <button type="button" class="acceso-rapido" data-goto="credencial">
-            <span class="ar-icon ar-icon-blue">🪪</span>
-            <span class="ar-label">Credencial Virtual</span>
-          </button>
-          <button type="button" class="acceso-rapido" data-goto="beneficios">
-            <span class="ar-icon ar-icon-orange">🏷️</span>
-            <span class="ar-label">Red de Beneficios</span>
-          </button>
-          <button type="button" class="acceso-rapido" data-goto="ficha" data-account-open="account-med">
-            <span class="ar-icon ar-icon-green">💊</span>
-            <span class="ar-label">Mi Medicación</span>
-          </button>
-          <button type="button" class="acceso-rapido" data-goto="ficha" data-account-open="account-ficha">
-            <span class="ar-icon ar-icon-bordo">📋</span>
-            <span class="ar-label">Mi Ficha Médica</span>
-          </button>
+          <div class="medicacion-banner" id="medicacionBanner" hidden>
+            <p>📱 <strong>Instalá la APK de EMP</strong> para que los recordatorios de medicación suenen incluso con la app cerrada.</p>
+            <button type="button" class="btn-secondary" id="btnDescargarAPK">⬇ Descargar APK</button>
+          </div>
+
+          <p class="section-hint">Confirmá solo las tomas que ya realizaste. Guardia puede consultar esta información en una emergencia.</p>
+          <p id="alarmResult" role="status" class="simple-note" hidden></p>
+          <button type="button" id="fixAlarm" class="btn-secondary" hidden>Revisar permisos de Android</button>
+          <div id="medicacionHoy" class="dosis-hoy"></div>
+          <div id="medicacionLista" class="medicacion-list"></div>
+          <button type="button" class="btn-primary" id="btnAddMedicacion">+ Agregar medicación</button>
+          <details><summary>Ver historial de tomas</summary><div id="doseHistory"></div></details>
         </div>
 
-        <ul class="servicios-lista">
-          <li class="servicio-item" id="servicioFarmacia">
-            <span class="si-icon">💊</span>
-            <span class="si-label">Farmacias Adheridas</span>
-            <span class="si-chevron">›</span>
-          </li>
-          <li class="servicio-item" id="servicioTeleconsulta">
-            <span class="si-icon">📹</span>
-            <span class="si-label">Teleconsulta / Médico Virtual</span>
-            <span class="si-chevron">›</span>
-          </li>
-          <li class="servicio-item" id="servicioPulsera">
-            <span class="si-icon">🆘</span>
-            <span class="si-label">Pulsera QR y Botón Domiciliario</span>
-            <span class="si-chevron">›</span>
-          </li>
-          <li class="servicio-item" id="servicioCursos">
-            <span class="si-icon">🎓</span>
-            <span class="si-label">Cursos RCP y Primeros Auxilios</span>
-            <span class="si-chevron">›</span>
-          </li>
-        </ul>
+        </div>
+      </section>
+      <section class="tab-panel" id="tab-family" data-tab="family" aria-label="Mi familia" hidden>
+        <div id="account-family"><section id="empFamilyContacts" class="section-card" aria-label="Mi red familiar"></section></div>
+        <button type="button" id="familyReport" class="simple-secondary">Informe diario de bienestar y permisos</button>
+      </section>
+      <section class="tab-panel" id="tab-alertas" data-tab="alertas" aria-labelledby="nav-alertas" hidden>
+        <h1>Tus avisos</h1><p id="unreadLabel" role="status"></p>
+        <div id="alertList" class="simple-list"></div>
+        <button type="button" class="btn-secondary" id="markAll">Marcar todas como leídas</button>
+        <section class="section-card" id="empUpdateCard" hidden>
+<h2 class="section-title">Actualización de la aplicación</h2>
+<p id="empUpdateStatus" role="status" aria-live="polite">Consultar versión oficial.</p>
+<button type="button" class="btn-secondary" id="empCheckUpdate">Buscar actualizaciones</button>
+<a id="empDownloadUpdate" class="btn-primary" hidden target="_blank" rel="noopener noreferrer">Descargar actualización oficial</a>
+</section>
       </section>
 
       <!-- ============ TAB SOS ============ -->
       <section class="tab-panel" id="tab-sos" data-tab="sos" role="tabpanel" aria-labelledby="nav-sos" hidden>
-        <h1 class="panel-title">Emergencia SOS <span class="tag-linea-a">Línea A</span></h1>
+        <h1 class="panel-title">Emergencia SOS</h1>
         <div class="b2b-banner" id="b2bBanner" hidden></div>
         <div class="sos-zone">
           <button type="button" id="btnSOS" class="btn-sos" aria-label="Mantener presionado 1.5 segundos para emitir alerta SOS">
             <span class="sos-progress" id="sosProgress" aria-hidden="true"></span>
             <span class="sos-label">SOS</span>
-            <span class="sos-hint">Mantené presionado 1.5s</span>
+            <span class="sos-hint">Mantené presionado 1,5 segundos</span>
           </button>
         </div>
+        <p class="simple-center">Mantené presionado 1,5 segundos.</p>
         <div class="gps-panel" id="gpsPanel">
           <div class="gps-status" id="gpsStatus" aria-live="polite">GPS: sin capturar</div>
           <button type="button" class="btn-secondary" id="btnGps">Capturar mi ubicación</button>
@@ -338,6 +318,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
         <div class="call-actions">
           <a href="tel:107" class="btn-call btn-call-107">📞 Llamar 107 (SAME)</a>
           <a href="tel:911" class="btn-call btn-call-911">📞 Llamar 911 (Policía)</a>
+          <a href="tel:100" class="btn-call btn-call-911">Llamar al 100 (Bomberos)</a>
           <a href="tel:2245444600" class="btn-call btn-call-base" id="btnCallBase">📞 Base EMP Dolores (contingencia)</a>
         </div>
       </section>
@@ -404,7 +385,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
 
       <!-- ============ TAB BENEFICIOS ============ -->
       <section class="tab-panel" id="tab-beneficios" data-tab="beneficios" role="tabpanel" aria-labelledby="nav-beneficios" hidden>
-        <h1 class="panel-title">Red de Beneficios <span class="tag-linea-b">Línea B</span></h1>
+        <h1 class="panel-title">Red de Beneficios</h1>
         <p class="aviso-comercial"><strong>Programa comercial de descuentos.</strong> No constituye obra social, medicina prepaga ni seguro médico. Sujetos a cartilla y convenio vigente.</p>
         <p class="plan-benefits-hint" id="planBenefitsHint" hidden></p>
         <div class="filtro-localidad" role="group" aria-label="Filtrar por localidad">
@@ -417,41 +398,8 @@ body.emp-themed dialog::backdrop{background:#08152699}
 
       <!-- ============ TAB CUENTA / FICHA ============ -->
       <section class="tab-panel" id="tab-ficha" data-tab="ficha" role="tabpanel" aria-labelledby="nav-ficha" hidden>
-        <h1 class="panel-title">Mi cuenta</h1>
-        <p class="account-intro">Elegí la sección que querés consultar o actualizar.</p>
-
-        <details class="account-group" id="account-plan"><summary>Mi plan EMP</summary><div class="account-content">
-<div class="section-card">
-          <h2 class="section-title">Mi Plan EMP</h2>
-          <div class="plan-info-row">
-            <span class="pk">Plan actual</span>
-            <span class="pv" id="currentPlanLabel">—</span>
-          </div>
-          <button type="button" class="btn-secondary" id="btnRecategorizar">⬆ Solicitar cambio de plan</button>
-        </div>
-
-        </div></details>
-        <details class="account-group" id="account-theme"><summary>Apariencia</summary><div class="account-content">
-<div id="socioThemeSetting" class="socio-theme-setting" aria-label="Apariencia"><span class="socio-theme-label">Apariencia</span><button id="empGlobalTheme" class="emp-theme-switch" type="button">☀ Tema claro</button></div>
-
-        </div></details>
-        <details class="account-group" id="account-med"><summary>Mi medicación</summary><div class="account-content">
-<div class="section-card">
-          <h2 class="section-title">Mi Medicación <span class="section-badge" id="medicacionCount">0</span></h2>
-
-          <div class="medicacion-banner" id="medicacionBanner" hidden>
-            <p>📱 <strong>Instalá la APK de EMP</strong> para que los recordatorios de medicación suenen incluso con la app cerrada.</p>
-            <button type="button" class="btn-secondary" id="btnDescargarAPK">⬇ Descargar APK</button>
-          </div>
-
-          <p class="section-hint">Recordatorios de dosis del día. El personal de guardia puede ver esta información en una emergencia.</p>
-          <div id="medicacionHoy" class="dosis-hoy"></div>
-          <div id="medicacionLista" class="medicacion-list"></div>
-          <button type="button" class="btn-primary" id="btnAddMedicacion">+ Agregar medicación</button>
-        </div>
-
-        </div></details>
-        <details class="account-group" id="account-ficha"><summary>Datos personales y ficha médica</summary><div class="account-content">
+        <div class="simple-person"><div id="avatarCircle" aria-hidden="true">—</div><div><h1 id="profileName">Mi perfil</h1><span id="pillSocio">Estado sin verificar</span></div></div>
+        <details class="account-group" id="account-ficha"><summary>Mis datos de contacto y salud</summary><div class="account-content">
 <p class="privacy-note">Minimización de datos: solo pedimos lo indispensable para una urgencia.</p>
         <form id="formFicha" class="ficha-form" novalidate>
           <label>Nombre completo<input type="text" name="nombre" id="fNombre" required maxlength="80" autocomplete="name" /></label>
@@ -479,13 +427,32 @@ body.emp-themed dialog::backdrop{background:#08152699}
         </form>
 
         </div></details>
-        <details class="account-group" id="account-devices"><summary>Dispositivos SOS y actualizaciones</summary><div class="account-content">
-<section class="section-card" id="empUpdateCard" hidden>
-<h2 class="section-title">Actualización de la aplicación</h2>
-<p id="empUpdateStatus" role="status" aria-live="polite">Consultar versión oficial.</p>
-<button type="button" class="btn-secondary" id="empCheckUpdate">Buscar actualizaciones</button>
-<a id="empDownloadUpdate" class="btn-primary" hidden target="_blank" rel="noopener noreferrer">Descargar actualización oficial</a>
-</section>
+        <details id="account-location" class="account-group"><summary>Sede de atención</summary><div class="account-content"><label class="base-selector">
+          <span class="sr-only">Sede operativa actual</span>
+          <select id="baseSelector" aria-label="Seleccionar sede operativa">
+            <option value="DOLORES">Dolores</option>
+            <option value="LA_COSTA">La Costa</option>
+          </select>
+        </label></div></details>
+
+
+        <details class="account-group" id="account-theme"><summary>Accesibilidad, texto y voz</summary><div class="account-content">
+<div id="socioThemeSetting" class="socio-theme-setting" aria-label="Apariencia"><span class="socio-theme-label">Apariencia</span><button id="empGlobalTheme" class="emp-theme-switch" type="button">Tema claro</button></div>
+          <label>Tamaño del texto<select id="socioSize"><option value="normal">Normal</option><option value="large">Grande</option><option value="xl">Muy grande</option></select></label>
+          <button id="btnModoMayor" type="button" hidden aria-pressed="false">Texto grande</button>
+          <button class="simple-secondary" type="button" id="voiceGuide">Escuchar cómo usar EMP</button>
+          <button class="simple-secondary" type="button" id="setupClara">Voz y acompañamiento de Clara</button>
+          <label><input type="checkbox" id="enableHello"> Saludo diario de Clara</label>
+          <label>Hora del saludo<input type="time" id="helloTime" value="09:00"></label>
+          <button class="simple-secondary" type="button" id="saveHello">Guardar saludo</button>
+          <p id="helloResult" role="status"></p>
+
+        </div></details>
+
+
+        <details class="account-group" id="account-devices"><summary>Mis dispositivos SOS</summary><div class="account-content">
+
+<div id="servicioPulsera">Pulsera y botón físico</div>
 <section id="sosDeviceSetup" data-pilot-only="true" class="section-card" hidden>
           <h2 class="section-title">Mis dispositivos SOS</h2>
           <p>Conectá el celular y el pulsador a la misma red WiFi. La vinculación por sí sola no habilita alertas asistenciales.</p>
@@ -500,10 +467,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
           <p role="status" aria-live="polite"></p>
         </section>
         </div></details>
-        <details class="account-group" id="account-family"><summary>Mi red familiar</summary><div class="account-content">
-<section id="empFamilyContacts" class="section-card" aria-label="Mi red familiar"></section>
 
-        </div></details>
         <details class="account-group" id="account-incidents"><summary>Mis incidentes</summary><div class="account-content">
 <div class="section-card">
           <h2 class="section-title">Mis Incidentes</h2>
@@ -514,7 +478,24 @@ body.emp-themed dialog::backdrop{background:#08152699}
         <details class="account-group" id="account-payments"><summary>Pagos y facturación</summary><div class="account-content">
 <div id="pagosContainer"></div>
 </div></details>
-              </section>
+        <details class="account-group" id="account-info"><summary>Información y privacidad</summary><div class="account-content"><div class="banner-legal" id="bannerLegal">
+        <div class="banner-row">
+          <button type="button" class="btn-toggle-banner" id="btnToggleBanner" aria-expanded="false" aria-controls="bannerDetalle">Ver aviso legal</button>
+        </div>
+        <div class="banner-detalle" id="bannerDetalle" hidden>
+          <p><strong>ASARI S.A.S.</strong> es el <em>Proveedor Tecnológico</em> de la plataforma. <strong>EMP - Emergencias Médicas Privadas</strong> es el <em>Prestador Operativo</em> en Dolores y Partido de La Costa.</p>
+          <p class="aviso-critico">⚠️ Esta aplicación <strong>NO sustituye</strong> a los servicios públicos de emergencia: llamá al <strong>107</strong> (SAME), <strong>911</strong> (Policía) o <strong>100</strong> (Bomberos) ante una urgencia real.</p>
+        </div>
+      </div><footer class="asari-footer" role="contentinfo">
+      <div class="asari-logo">ASARI S.A.S.</div>
+      <div class="asari-line">
+        <strong>Tecnología provista por ASARI S.A.S.</strong> — Proveedor Tecnológico.
+        EMP - Emergencias Médicas Privadas es Prestador Operativo en Dolores y Partido de La Costa.
+        <span class="asari-legal">Esta app NO sustituye al 107 / 911 / Bomberos.</span>
+      </div>
+    </footer></div></details>
+        <button type="button" id="btnLogout" class="simple-secondary">Cerrar sesión</button>
+      </section>
 
       <!-- Vida 360: pantalla independiente; SOS sigue en navegación principal -->
       <section class="tab-panel" id="tab-vida360" data-tab="vida360" role="tabpanel" aria-labelledby="nav-vida360" hidden>
@@ -536,12 +517,12 @@ body.emp-themed dialog::backdrop{background:#08152699}
         <section id="compania360" hidden>
           <header class="c360-top">
             <button type="button" id="c360Back" class="c360-icon-btn" aria-label="Volver a Inicio">←</button>
-            <div class="c360-brand"><img src="assets/vida360/logo-emp.webp" alt="EMP"><h1>Compañía 360</h1></div>
+            <div class="c360-brand"><img src="assets/vida360/logo-emp.webp" alt="EMP"><h1>Clara · EMP</h1></div>
             <button type="button" id="c360Settings" class="c360-icon-btn" aria-label="Ajustes" aria-controls="c360SettingsPanel" aria-expanded="false">⚙</button>
           </header>
           <div class="c360-rescue-bar">
-            <button type="button" id="c360ConfirmSOS" class="c360-sos">🆘 Emergencia</button>
-            <button type="button" id="c360Help" aria-controls="c360EmergencyDetails" aria-expanded="false">Llamar / ayuda</button>
+            <button type="button" id="c360ConfirmSOS" class="c360-sos">Emergencia SOS</button>
+            <button type="button" id="c360Help" aria-controls="c360EmergencyDetails" aria-expanded="false">Necesito ayuda</button>
           </div>
           <p id="c360DispatchStatus" role="status" aria-live="assertive"></p>
           <section class="c360-card c360-emergency" id="c360EmergencyDetails" aria-label="Asistencia y emergencias" hidden>
@@ -565,7 +546,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
             </div>
             <div id="c360History" class="c360-history" role="log" aria-live="polite" aria-relevant="additions"></div>
             <div class="c360-talk">
-              <button id="c360Mic" type="button" class="c360-mic"><span aria-hidden="true">🎙</span><strong>Hablar conmigo</strong></button>
+              <button id="c360Mic" type="button" class="c360-mic"><span aria-hidden="true">🎙</span><strong>Hablar con Clara</strong></button>
               <button id="c360Cancel" type="button" hidden>Detener escucha</button>
               <button id="c360Stop" type="button" hidden>Detener voz</button>
             </div>
@@ -598,11 +579,11 @@ body.emp-themed dialog::backdrop{background:#08152699}
             <div class="c360-background" aria-labelledby="c360BackgroundTitle">
               <h3 id="c360BackgroundTitle">Acompañamiento en segundo plano</h3>
               <p id="c360BackgroundStatus" role="status" aria-live="polite">Desactivado</p>
-              <p class="c360-small">Si lo activás, el micrófono permanece disponible con una notificación visible. Reconoce localmente «Compañía», «auxilio» y «necesito ayuda»; responde y muestra una opción para abrir la app. No envía SOS ni graba audio. Consume batería y puede interrumpirse por Android.</p>
+              <p class="c360-small">Si lo activás, el micrófono permanece disponible con una notificación visible. Decí «Clara» o «necesito ayuda». Al pedir ayuda, Clara pregunta si querés enviar un SOS real. Solo respondé «sí» si querés avisar a Central. Requiere conexión y sesión vigente. Consume batería y puede interrumpirse por Android.</p>
               <button id="c360BackgroundToggle" type="button">Activar escucha local</button>
             </div>
-            <label class="c360-label"><input id="c360Cloud" type="checkbox">Conversación ampliada con Gemini</label>
-            <p class="c360-small">Opcional: solo con tu permiso, se envía a Google el texto que escribas o digas al pulsar Hablar. No incluyas datos personales ni de salud. La conversación local funciona sin Gemini. No reemplaza a profesionales ni a Central.</p>
+            <label class="c360-label"><input id="c360Cloud" type="checkbox">Autorizar conversación en línea</label>
+            <p class="c360-small">Con tu autorización se envía a Google el texto de la conversación general. Evitá datos personales o de salud. Podés retirar el permiso en cualquier momento.</p>
             <label class="c360-label"><input id="c360Motion" type="checkbox">Reducir movimiento</label>
             <label class="c360-label" for="c360Interest">Actividad preferida</label><select id="c360Interest"><option value="">Sin preferencia</option><option value="games">Juegos</option><option value="steps">Actividad física</option><option value="chat">Conversar</option></select>
             <div class="c360-controls"><button type="button" id="c360Remember">Recordar preferencia</button><button type="button" id="c360Forget">Olvidar preferencia</button></div>
@@ -613,23 +594,25 @@ body.emp-themed dialog::backdrop{background:#08152699}
 
     </main>
 
-    <footer class="asari-footer" role="contentinfo">
-      <div class="asari-logo">ASARI S.A.S.</div>
-      <div class="asari-line">
-        <strong>Tecnología provista por ASARI S.A.S.</strong> — Proveedor Tecnológico.
-        EMP - Emergencias Médicas Privadas es Prestador Operativo en Dolores y Partido de La Costa.
-        <span class="asari-legal">Esta app NO sustituye al 107 / 911 / Bomberos.</span>
-      </div>
-    </footer>
 
-    <nav class="bottom-nav" role="tablist" aria-label="Navegación principal">
-      <button class="nav-btn active" id="nav-inicio" role="tab" aria-selected="true" data-target="inicio" aria-controls="tab-inicio"><span class="nav-icon"><img src="assets/inicio.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">Inicio</span></button>
-      <button class="nav-btn" id="nav-sos" role="tab" aria-selected="false" data-target="sos" aria-controls="tab-sos"><span class="nav-icon"><img src="assets/sos.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">SOS</span></button>
-      <button class="nav-btn" id="nav-credencial" role="tab" aria-selected="false" data-target="credencial" aria-controls="tab-credencial"><span class="nav-icon"><img src="assets/credencial.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">Credencial</span></button>
-      <button class="nav-btn" id="nav-vida360" role="tab" aria-selected="false" data-target="vida360" aria-controls="tab-vida360"><span class="nav-icon"><img src="assets/vida360/vida360.webp" alt="" width="32" height="32"></span><span class="nav-text">Vida 360</span></button>
-      <button class="nav-btn" id="nav-compania360" role="tab" aria-selected="false" data-target="compania360" aria-controls="tab-compania360" aria-label="Compañía 360" hidden><span class="nav-icon"><img src="assets/compania360/avatar/neutral.webp" alt="" width="32" height="32"></span><span class="nav-text">Compañía</span></button>
-      <button class="nav-btn" id="nav-beneficios" role="tab" aria-selected="false" data-target="beneficios" aria-controls="tab-beneficios"><span class="nav-icon"><img src="assets/beneficios.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">Beneficios</span></button>
-      <button class="nav-btn" id="nav-ficha" role="tab" aria-selected="false" data-target="ficha" aria-controls="tab-ficha"><span class="nav-icon"><img src="assets/cuenta.png" alt="" width="32" height="32" decoding="async"></span><span class="nav-text">Cuenta</span></button>
+
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button type="button" class="nav-btn" id="nav-inicio" data-target="inicio" aria-controls="tab-inicio"><span class="simple-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 2l10 9M5 9v12h5v-8h4v8h5V9"/></svg></span><span>Inicio</span></button>
+      <button type="button" class="nav-btn" id="nav-alertas" data-target="alertas" aria-controls="tab-alertas"><span class="simple-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 1 1 14 0v4l2 3H3l2-3zM10 21h4M12 2v2"/></svg><span id="unreadBadge" hidden></span></span><span>Alertas</span></button>
+      <button type="button" class="nav-btn" id="nav-credencial" data-target="credencial" aria-controls="tab-credencial"><span class="simple-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM14 10h5m-5 4h4M6 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 16q3-5 6 0"/></svg></span><span>Credencial</span></button>
+      <button type="button" class="nav-btn" id="nav-ficha" data-target="ficha" aria-controls="tab-ficha"><span class="simple-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7a5 5 0 1 0 10 0A5 5 0 1 0 7 7M3 21a9 8 0 0 1 18 0"/></svg></span><span>Perfil</span></button>
+      <div hidden aria-hidden="true">
+        <button id="nav-sos" class="nav-btn" type="button" data-target="sos" hidden></button>
+        <button id="nav-asistencia" class="nav-btn" type="button" data-target="asistencia" hidden></button>
+        <button id="nav-salud" class="nav-btn" type="button" data-target="salud" hidden></button>
+        <button id="nav-med" class="nav-btn" type="button" data-target="med" hidden></button>
+        <button id="nav-plan" class="nav-btn" type="button" data-target="plan" hidden></button>
+        <button id="nav-family" class="nav-btn" type="button" data-target="family" hidden></button>
+        <button id="nav-solicitudes" class="nav-btn" type="button" data-target="solicitudes" hidden></button>
+        <button id="nav-vida360" class="nav-btn" type="button" data-target="vida360" hidden></button>
+        <button id="nav-compania360" class="nav-btn" type="button" data-target="compania360" hidden></button>
+        <button id="nav-beneficios" class="nav-btn" type="button" data-target="beneficios" hidden></button>
+      </div>
     </nav>
 
   </div>
@@ -638,10 +621,11 @@ body.emp-themed dialog::backdrop{background:#08152699}
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script src="js/state-machine.js"></script>
-  <script src="js/store.js?v=compania2"></script>
+  <script src="js/socio-medication.js"></script>
+  <script src="js/store.js?v=socio20"></script>
   <script src="js/qr.js"></script>
-  <script src="js/capacitor-bridge.js"></script>
-  <script src="js/app-socio.js?v=20261219-compania2"></script>
+  <script src="js/capacitor-bridge.js?v=20"></script>
+  <script src="js/app-socio.js?v=socio20"></script>
   <script src="js/vida360-core.js?v=1"></script>
 
   <script src="js/vendor/vida360/sudoku.js"></script>
@@ -652,45 +636,18 @@ body.emp-themed dialog::backdrop{background:#08152699}
   <script src="js/vida360-games.js?v=5"></script>
   <script src="js/vida360-cloud.js?v=1"></script>
   <script src="js/vida360-music.js?v=1"></script>
-  <script src="js/vida360.js?v=7"></script>
-  <script src="js/compania360-core.js?v=2"></script>
-  <script src="js/compania360.js?v=3"></script>
-  <script src="js/emp-triaje-socio.js?v=2"></script>
-  <script src="js/emp-family-contacts.js?v=family13"></script>
-  <script src="js/socio-update.js?v=1"></script>
+  <script src="js/vida360.js?v=8"></script>
+  <script src="js/compania360-core.js?v=3"></script>
+  <script src="js/compania360.js?v=4"></script>
+  <script src="js/emp-triaje-socio.js?v=3"></script>
+  <script src="js/emp-family-contacts.js?v=family14"></script>
+  <script src="js/socio-simple.js?v=1"></script>
+  <script src="js/socio-update.js?v=2"></script>
   <script src="js/socio-sos-devices.js?v=621auto"></script>
-  <script src="js/socio-accessibility.js?v=8"></script>
+  <script src="js/socio-accessibility.js?v=9"></script>
   <script src="js/healthcheck.js?v=20261120-socio-v4"></script>
 
   <!-- Respaldo de navegación: la vista cambia incluso si falla una rutina de render. -->
-  <script>
-    (function(){
-      function activateTab(target){
-        if(!target)return;
-        var panel=document.getElementById('tab-'+target);
-        if(!panel)return;
-        document.querySelectorAll('#appNormal .tab-panel').forEach(function(p){
-          p.hidden=p!==panel;
-          p.style.display=p===panel?'':'none';
-        });
-        document.querySelectorAll('#appNormal .bottom-nav .nav-btn').forEach(function(b){
-          var selected=b.getAttribute('data-target')===target;
-          b.classList.toggle('active',selected);
-          b.setAttribute('aria-selected',String(selected));
-          b.tabIndex=selected?0:-1;
-        });
-        window.scrollTo({top:0,behavior:'instant'});
-      }
-      document.addEventListener('click',function(ev){
-        var btn=ev.target.closest&&ev.target.closest('#appNormal .bottom-nav .nav-btn');
-        if(btn)activateTab(btn.getAttribute('data-target'));
-      },true);
-      document.addEventListener('DOMContentLoaded',function(){
-        document.querySelectorAll('#appNormal .bottom-nav .nav-btn').forEach(function(b){b.type='button';});
-        activateTab('inicio');
-      });
-    })();
-  </script>
   <!-- Ubicar el cambio de tema dentro de Cuenta, nunca sobre la barra de navegación. -->
   <script>
     (function(){
