@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/socio-app.css?v=20261204-v12" />
   <link rel="stylesheet" href="css/emp-triaje-socio.css?v=1" />
   <link rel="stylesheet" href="css/vida360.css?v=5" />
-  <link rel="stylesheet" href="css/compania360.css?v=3" />
+  <link rel="stylesheet" href="css/compania360.css?v=emma1" />
 <style>
 #empFamilyContacts{margin:16px 0;padding:16px;border-radius:16px}
 #empFamilyContacts .emp-family-title{display:flex;align-items:center;gap:12px}
@@ -126,7 +126,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
 #sosDeviceSetup .emp-device-preferences summary{color:var(--e-text,inherit)}
 #sosDeviceSetup [hidden]{display:none!important}
 #sosDeviceSetup :is(button,summary,input):focus-visible{outline:3px solid #4c9be7;outline-offset:2px}
-</style><style id="empDeviceRecovery619">#sosDeviceSetup [data-recovery-status]{white-space:pre-line;line-height:1.8;padding:12px;border:1px solid var(--e-border,#b7c9dc);border-radius:12px;color:var(--e-text,inherit)}#sosDeviceSetup [data-recovery-status]:empty{display:none}</style><link rel="stylesheet" href="css/socio-simple.css?v=1">
+</style><style id="empDeviceRecovery619">#sosDeviceSetup [data-recovery-status]{white-space:pre-line;line-height:1.8;padding:12px;border:1px solid var(--e-border,#b7c9dc);border-radius:12px;color:var(--e-text,inherit)}#sosDeviceSetup [data-recovery-status]:empty{display:none}</style><link rel="stylesheet" href="css/socio-simple.css?v=emma1">
 </head>
 <body class="emp-themed socio-simple">
 
@@ -151,7 +151,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
         <p class="login-msg" id="loginMsg" role="status" aria-live="polite"></p>
       </form>
       <button type="button" data-auth-theme>Cambiar tema</button>
-      <details class="login-hint"><summary>Necesito ayuda para ingresar</summary>Contactá a EMP <a href="tel:2245444602">2245-444602</a> o <a href="https://wa.me/5492245406323" target="_blank" rel="noopener">WhatsApp</a>.</details>
+      <details class="login-hint"><summary>Necesito ayuda para ingresar</summary>Contactá a EMP <a href="tel:2245444602">2245-444602</a> o <a href="https://wa.me/5492245406323" target="_blank" rel="noopener">WhatsApp</a>.<a href="admin.html#emma" id="adminRehearsal" hidden>Simulador de Emma · Solo administración</a></details>
       <p class="login-hint"><a href="index.html">← Volver al sitio</a></p>
     </div>
   </div>
@@ -209,11 +209,6 @@ body.emp-themed dialog::backdrop{background:#08152699}
           <button type="button" data-go="family"><img src="assets/vida360/familia.webp" alt="">Mi familia</button>
           <button type="button" id="vida360Open" aria-controls="tab-vida360" hidden><img src="assets/vida360/actividad.webp" alt="">Mi bienestar</button>
         </div>
-        <button class="simple-clara" id="compania360Open" type="button" aria-controls="tab-compania360" hidden>
-          <img src="assets/compania360/avatar/sonrisa.webp" alt="">
-          <span><strong>Compañía 360</strong><small>¿Querés conversar? Estoy acá.</small></span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>
-        </button>
         <button type="button" class="simple-note" id="homeReminder" data-go="med" hidden></button>
       </section>
 
@@ -440,9 +435,10 @@ body.emp-themed dialog::backdrop{background:#08152699}
 <div id="socioThemeSetting" class="socio-theme-setting" aria-label="Apariencia"><span class="socio-theme-label">Apariencia</span><button id="empGlobalTheme" class="emp-theme-switch" type="button">Tema claro</button></div>
           <label>Tamaño del texto<select id="socioSize"><option value="normal">Normal</option><option value="large">Grande</option><option value="xl">Muy grande</option></select></label>
           <button id="btnModoMayor" type="button" hidden aria-pressed="false">Texto grande</button>
+          <button class="simple-secondary" type="button" id="profileAccess">Abrir controles de accesibilidad</button>
           <button class="simple-secondary" type="button" id="voiceGuide">Escuchar cómo usar EMP</button>
-          <button class="simple-secondary" type="button" id="setupClara">Voz y acompañamiento de Clara</button>
-          <label><input type="checkbox" id="enableHello"> Saludo diario de Clara</label>
+          <button class="simple-secondary" type="button" id="setupEmma">Voz y acompañamiento de Emma</button>
+          <label><input type="checkbox" id="enableHello"> Saludo diario de Emma</label>
           <label>Hora del saludo<input type="time" id="helloTime" value="09:00"></label>
           <button class="simple-secondary" type="button" id="saveHello">Guardar saludo</button>
           <p id="helloResult" role="status"></p>
@@ -505,7 +501,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
             <div><h1>Vida 360</h1><p>Tu bienestar, todos los días.</p></div>
           </header>
           <div id="vida360Panel" hidden>
-            <button type="button" id="compania360VidaOpen" class="v360-action" hidden>Conversar con Compañía 360</button>
+            <button type="button" id="compania360VidaOpen" class="v360-action" hidden>Hablar con Emma</button>
             <div class="v360-toolbar"><button type="button" id="vida360Read" class="v360-action">Escuchar mi resumen</button><button type="button" id="vida360Access" class="v360-action">Accesibilidad</button></div>
             <p id="vida360Status" role="status" aria-live="polite"></p>
             <div id="vida360Body"></div>
@@ -517,7 +513,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
         <section id="compania360" hidden>
           <header class="c360-top">
             <button type="button" id="c360Back" class="c360-icon-btn" aria-label="Volver a Inicio">←</button>
-            <div class="c360-brand"><img src="assets/vida360/logo-emp.webp" alt="EMP"><h1>Clara · EMP</h1></div>
+            <div class="c360-brand"><img src="assets/vida360/logo-emp.webp" alt="EMP"><h1>Emma · EMP</h1></div>
             <button type="button" id="c360Settings" class="c360-icon-btn" aria-label="Ajustes" aria-controls="c360SettingsPanel" aria-expanded="false">⚙</button>
           </header>
           <div class="c360-rescue-bar">
@@ -546,10 +542,12 @@ body.emp-themed dialog::backdrop{background:#08152699}
             </div>
             <div id="c360History" class="c360-history" role="log" aria-live="polite" aria-relevant="additions"></div>
             <div class="c360-talk">
-              <button id="c360Mic" type="button" class="c360-mic"><span aria-hidden="true">🎙</span><strong>Hablar con Clara</strong></button>
-              <button id="c360Cancel" type="button" hidden>Detener escucha</button>
+              <button id="c360Mic" type="button" class="c360-mic"><span aria-hidden="true">🎙</span><strong>Hablar con Emma</strong></button>
+              <button id="c360Cancel" type="button" hidden>Terminar conversación</button>
               <button id="c360Stop" type="button" hidden>Detener voz</button>
+              <button id="c360End" type="button" hidden>Terminar conversación</button>
             </div>
+            <p class="c360-small" id="c360HandsHint">Manos libres · Al terminar de hablar, Emma vuelve a escucharte. Decí «hasta luego» para salir.</p>
             <div class="c360-links">
               <button id="c360Write" type="button" aria-controls="c360Form" aria-expanded="false">⌨ Escribir</button>
               <button id="c360Repeat" type="button">🔊 Repetir</button>
@@ -574,16 +572,19 @@ body.emp-themed dialog::backdrop{background:#08152699}
           </section>
           <section id="c360SettingsPanel" class="c360-card" hidden>
             <h2>Ajustes</h2>
+            <p class="c360-small">El micrófono se activa al tocar a Emma. Para enviar un SOS real, confirmá después de la pregunta. Una voz cercana también puede responder.</p>
+            <label class="c360-label" for="emmaPosition">Botón flotante de Emma</label>
+            <select id="emmaPosition"><option value="center">En el centro</option><option value="left">A la izquierda</option><option value="right">A la derecha</option></select>
             <label class="c360-label"><input id="c360Voice" type="checkbox" checked>Responder en voz alta</label>
             <button id="c360VoiceSetup" type="button">Configurar voz de Android</button>
             <div class="c360-background" aria-labelledby="c360BackgroundTitle">
               <h3 id="c360BackgroundTitle">Acompañamiento en segundo plano</h3>
               <p id="c360BackgroundStatus" role="status" aria-live="polite">Desactivado</p>
-              <p class="c360-small">Si lo activás, el micrófono permanece disponible con una notificación visible. Decí «Clara» o «necesito ayuda». Al pedir ayuda, Clara pregunta si querés enviar un SOS real. Solo respondé «sí» si querés avisar a Central. Requiere conexión y sesión vigente. Consume batería y puede interrumpirse por Android.</p>
+              <p class="c360-small">Si lo activás, el micrófono permanece disponible con una notificación visible. Decí «Emma» o «necesito ayuda». Al pedir ayuda, Emma pregunta si querés enviar un SOS real. Si respondés «sí», «OK» o «dale», se envía el SOS. Otra voz cercana también puede confirmar. Requiere conexión y sesión vigente. Consume batería y puede interrumpirse por Android.</p>
               <button id="c360BackgroundToggle" type="button">Activar escucha local</button>
             </div>
             <label class="c360-label"><input id="c360Cloud" type="checkbox">Autorizar conversación en línea</label>
-            <p class="c360-small">Con tu autorización se envía a Google el texto de la conversación general. Evitá datos personales o de salud. Podés retirar el permiso en cualquier momento.</p>
+            <p class="c360-small">Con tu autorización se envía a Google el texto de la conversación general, también en manos libres. Evitá datos personales o de salud. Podés retirar el permiso en cualquier momento.</p>
             <label class="c360-label"><input id="c360Motion" type="checkbox">Reducir movimiento</label>
             <label class="c360-label" for="c360Interest">Actividad preferida</label><select id="c360Interest"><option value="">Sin preferencia</option><option value="games">Juegos</option><option value="steps">Actividad física</option><option value="chat">Conversar</option></select>
             <div class="c360-controls"><button type="button" id="c360Remember">Recordar preferencia</button><button type="button" id="c360Forget">Olvidar preferencia</button></div>
@@ -599,6 +600,10 @@ body.emp-themed dialog::backdrop{background:#08152699}
     <nav class="bottom-nav" aria-label="Navegación principal">
       <button type="button" class="nav-btn" id="nav-inicio" data-target="inicio" aria-controls="tab-inicio"><span class="simple-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 2l10 9M5 9v12h5v-8h4v8h5V9"/></svg></span><span>Inicio</span></button>
       <button type="button" class="nav-btn" id="nav-alertas" data-target="alertas" aria-controls="tab-alertas"><span class="simple-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 1 1 14 0v4l2 3H3l2-3zM10 21h4M12 2v2"/></svg><span id="unreadBadge" hidden></span></span><span>Alertas</span></button>
+      <button type="button" id="compania360Open" class="emma-float" aria-label="Hablar con Emma, manos libres" aria-controls="tab-compania360" hidden>
+        <span class="emma-face"><img src="assets/compania360/avatar/sonrisa.webp" alt="" draggable="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg></span>
+        <span>Emma</span>
+      </button>
       <button type="button" class="nav-btn" id="nav-credencial" data-target="credencial" aria-controls="tab-credencial"><span class="simple-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM14 10h5m-5 4h4M6 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 16q3-5 6 0"/></svg></span><span>Credencial</span></button>
       <button type="button" class="nav-btn" id="nav-ficha" data-target="ficha" aria-controls="tab-ficha"><span class="simple-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7a5 5 0 1 0 10 0A5 5 0 1 0 7 7M3 21a9 8 0 0 1 18 0"/></svg></span><span>Perfil</span></button>
       <div hidden aria-hidden="true">
@@ -625,7 +630,7 @@ body.emp-themed dialog::backdrop{background:#08152699}
   <script src="js/store.js?v=socio20"></script>
   <script src="js/qr.js"></script>
   <script src="js/capacitor-bridge.js?v=20"></script>
-  <script src="js/app-socio.js?v=socio20"></script>
+  <script src="js/app-socio.js?v=emma1"></script>
   <script src="js/vida360-core.js?v=1"></script>
 
   <script src="js/vendor/vida360/sudoku.js"></script>
@@ -637,14 +642,14 @@ body.emp-themed dialog::backdrop{background:#08152699}
   <script src="js/vida360-cloud.js?v=1"></script>
   <script src="js/vida360-music.js?v=1"></script>
   <script src="js/vida360.js?v=8"></script>
-  <script src="js/compania360-core.js?v=3"></script>
-  <script src="js/compania360.js?v=4"></script>
+  <script src="js/compania360-core.js?v=emma1"></script>
+  <script src="js/compania360.js?v=emma1"></script>
   <script src="js/emp-triaje-socio.js?v=3"></script>
   <script src="js/emp-family-contacts.js?v=family14"></script>
-  <script src="js/socio-simple.js?v=1"></script>
+  <script src="js/socio-simple.js?v=emma1"></script>
   <script src="js/socio-update.js?v=2"></script>
   <script src="js/socio-sos-devices.js?v=621auto"></script>
-  <script src="js/socio-accessibility.js?v=9"></script>
+  <script src="js/socio-accessibility.js?v=emma1"></script>
   <script src="js/healthcheck.js?v=20261120-socio-v4"></script>
 
   <!-- Respaldo de navegación: la vista cambia incluso si falla una rutina de render. -->

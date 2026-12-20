@@ -28,7 +28,7 @@ public final class SocioRemindersPlugin extends Plugin {
         NotificationManager nm=c.getSystemService(NotificationManager.class);
         if(Build.VERSION.SDK_INT>=26){
             boolean med=MED.equals(id);
-            NotificationChannel ch=new NotificationChannel(id,med?"Recordatorios de medicación":"Saludos de Clara",
+            NotificationChannel ch=new NotificationChannel(id,med?"Recordatorios de medicación":"Saludos de Emma",
                 med?NotificationManager.IMPORTANCE_HIGH:NotificationManager.IMPORTANCE_DEFAULT);
             ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
             ch.enableVibration(true);
@@ -158,7 +158,7 @@ public final class SocioRemindersPlugin extends Plugin {
             String channelId=greeting?HELLO:MED;
             if(!channel(c,channelId))return;
             String time=String.format(Locale.ROOT,"%02d:%02d",(code%1440)/60,code%60);
-            String title=greeting?"Clara · Compañía 360":follow?"Toma sin confirmar":"Recordatorio de medicación";
+            String title=greeting?"Emma · Compañía 360":follow?"Toma sin confirmar":"Recordatorio de medicación";
             String text=greeting?"Hola, ¿cómo estás hoy? Tocá para conversar.":"Revisá el horario de las "+time+". Confirmá solo si ya realizaste la toma.";
             Intent open=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(DEST,greeting?"compania360":"med");

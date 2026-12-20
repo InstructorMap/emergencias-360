@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 24
       - name: Validate Vida 360 logic
-        run: node --test tests/vida360.test.cjs tests/vida360-games.test.cjs tests/vida360-mount.test.cjs tests/vida360-music.test.cjs tests/compania360.test.cjs tests/compania360-sos.test.cjs tests/compania360-gateway.test.mjs tests/socio-medication.test.cjs
+        run: node --test tests/vida360.test.cjs tests/vida360-games.test.cjs tests/vida360-mount.test.cjs tests/vida360-music.test.cjs tests/compania360.test.cjs tests/compania360-sos.test.cjs tests/compania360-gateway.test.mjs tests/socio-medication.test.cjs tests/emma.test.cjs
       - name: Validate Vida 360 UI in headless Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/vida-ui" playwright@1.51.1
@@ -28,6 +28,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/vida360-presentation-smoke.cjs
           NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/compania360-presentation-smoke.cjs
           NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/socio-mobile-smoke.cjs
+          NODE_PATH="$RUNNER_TEMP/vida-ui/node_modules" node tests/emma-admin-smoke.cjs
 
   build:
     needs: validate-vida360

@@ -71,12 +71,8 @@ body.socio-simple #appNormal #tab-inicio #incidentEstadoInicio.card-sos-estado-a
 }
 #appNormal .simple-grid button{flex-direction:column;gap:6px;justify-content:center;padding:9px 3px;text-align:center;min-height:100px;font-size:1rem}
 #appNormal .simple-grid img{height:clamp(54px,8.4dvh,78px);max-width:93%;object-fit:contain;border-radius:10px}
-#appNormal .simple-clara{display:flex;width:100%;align-items:center;gap:12px;margin:14px 0 0;background:var(--s-tint);color:var(--s-ink);border:0;text-align:left;padding:12px;border-radius:18px}
-.simple-clara img{width:clamp(64px,19vw,82px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:100%;flex:none}
-.simple-clara strong{display:block;font-size:1.22rem}
-.simple-clara small,#appNormal .simple-list small,#appNormal #empTriaje .tr-types button small{display:block;font-size:.95rem;font-weight:450;color:var(--s-muted);margin-top:5px;line-height:1.32}
-.simple-clara svg,.simple-nav-icon svg{stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;fill:none;width:26px;height:26px}
-.simple-clara svg{width:21px;align-self:flex-end;flex:none;margin-left:auto}
+#appNormal .simple-list small,#appNormal #empTriaje .tr-types button small{display:block;font-size:.95rem;font-weight:450;color:var(--s-muted);margin-top:5px;line-height:1.32}
+.simple-nav-icon svg{stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;fill:none;width:26px;height:26px}
 body.socio-simple #appNormal .bottom-nav{
   height:auto!important;min-height:var(--s-nav)!important;display:grid!important;grid-template-columns:1fr 1fr 1.18fr 1fr!important;
   background:var(--s-card)!important;color:var(--s-ink)!important;border-top:1px solid var(--s-line)!important;
@@ -129,9 +125,6 @@ body.socio-simple #appNormal #tab-sos .call-actions{grid-template-columns:1fr!im
 .socio-simple .med-time-row input{min-width:0;flex:1}
 .socio-simple .med-remove-time{width:50px!important}
 #appNormal #empTriaje .tr-types button:active,#appNormal .simple-grid button:active,#appNormal .simple-list button:active{background:var(--s-tint)!important}
-body.socio-simple #empAccessibilityToggle:not([data-moved]){display:none!important}
-body.socio-simple:has(#empAccessibilityPanel:not([hidden])) #empAccessibilityToggle:not([data-moved]){display:block!important}
-body.socio-simple:has(#empAccessibilityToggle[data-moved]) #accessDock{display:none}
 body.socio-simple #appNormal .tab-panel:not(#tab-compania360) :is(p,button,summary,input,select,textarea){overflow-wrap:anywhere}
 @media(max-width:355px),(max-height:730px){
   body.socio-simple #appNormal .app-main{padding:10px 11px calc(94px + env(safe-area-inset-bottom))!important}
@@ -139,8 +132,6 @@ body.socio-simple #appNormal .tab-panel:not(#tab-compania360) :is(p,button,summa
   #appNormal .simple-grid img{height:47px}
   .simple-emergency strong{font-size:1.14rem}.simple-emergency b{font-size:1.55rem}
   #appNormal #tab-inicio .simple-emergency span{font-size:.93rem}
-  #appNormal .simple-clara{margin:10px 0 0;padding:10px;gap:8px}
-  .simple-clara img{width:57px}
   #appNormal #tab-inicio h1{font-size:1.4rem}
   #appNormal .simple-top{min-height:44px}
 }
@@ -167,3 +158,35 @@ body.socio-simple #appNormal .simple-top #accessDock img{height:42px;object-fit:
 body.socio-simple #appNormal #tab-inicio #homeReminder{margin:8px 0 0;display:block;width:100%;border:0;text-align:left;font-weight:650;color:var(--s-blue)}
 body.socio-simple #appNormal #tab-inicio #homeReminder[hidden]{display:none!important}
 body.socio-simple #appNormal .simple-status-card :is(h2,p){color:var(--s-ink)!important}
+
+/* Emma flota sobre un espacio propio. Cambiar de lado nunca cubre el SOS ni los formularios. */
+body.socio-simple #empAccessibilityToggle{display:none!important}
+body.socio-simple #appNormal .bottom-nav:has(.emma-float:not([hidden])){
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) clamp(56px,17vw,78px) minmax(0,1.24fr) minmax(0,1fr)!important
+}
+body.socio-simple #appNormal .bottom-nav[data-emma="left"]:has(.emma-float:not([hidden])){
+  grid-template-columns:clamp(56px,17vw,78px) 1fr 1fr 1.24fr 1fr!important
+}
+body.socio-simple #appNormal .bottom-nav[data-emma="right"]:has(.emma-float:not([hidden])){
+  grid-template-columns:1fr 1fr 1.24fr 1fr clamp(56px,17vw,78px)!important
+}
+body.socio-simple #appNormal .bottom-nav .emma-float{
+  border:0;background:transparent;overflow:visible;color:var(--s-blue);padding:0;min-width:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font:750 clamp(12px,3.35vw,15px)/1.25 Roboto,Arial,sans-serif;touch-action:none;cursor:pointer;
+  user-select:none;-webkit-user-select:none;position:relative;z-index:1
+}
+body.socio-simple #appNormal .bottom-nav[data-emma="left"] .emma-float{order:-1}
+body.socio-simple #appNormal .bottom-nav[data-emma="right"] .emma-float{order:10}
+body.socio-simple #appNormal .bottom-nav .emma-face{
+  position:relative;display:block;width:clamp(50px,14vw,60px);height:clamp(50px,14vw,60px);margin-top:-16px;
+  background:#d8efef;border-radius:50%;border:3px solid #11807e;box-shadow:0 0 0 3px var(--s-card),0 3px 12px #0d3c6050
+}
+.emma-face img{border-radius:50%;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.emma-face svg{stroke:white;stroke-width:2;fill:none;background:#076861;width:22px;height:22px;padding:3px;position:absolute;right:-5px;bottom:-2px;border-radius:50%}
+body.socio-simple #appNormal .bottom-nav .emma-float:focus-visible{outline:3px solid var(--s-blue);border-radius:12px}
+body.socio-simple #appNormal .bottom-nav .emma-float[aria-pressed="true"] .emma-face{border-color:#1372c9}
+#adminRehearsal:not([hidden]){display:block;padding:12px 0}
+body.socio-simple #appNormal .bottom-nav{overflow:visible!important}
+body.socio-simple.c360-active #appNormal .bottom-nav .emma-float{display:none!important}
+body.socio-simple.c360-active #appNormal .bottom-nav:has(.emma-float:not([hidden])){grid-template-columns:1fr 1fr 1.18fr 1fr!important}

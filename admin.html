@@ -12,6 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <link rel="stylesheet" href="css/emp-premium-theme.css?v=2" />
 <link rel="stylesheet" href="css/login-theme.css?v=1">
+<link rel="stylesheet" href="css/emma-admin.css?v=1">
 </head>
 <body class="admin-body">
 
@@ -72,7 +73,28 @@
         <button type="button" class="emp-nav-btn" data-admin-tab="comercial">🏢 Convenios y beneficios</button>
         <button type="button" class="emp-nav-btn" data-admin-tab="config">⚙️ Configuración</button>
         <button type="button" class="emp-nav-btn" data-admin-tab="auditoria">📋 Auditoría</button>
+        <button type="button" class="emp-nav-btn" data-admin-tab="emma">Simulador de Emma</button>
       </nav>
+      <section class="admin-card" id="emmaLab" data-admin-section="emma" aria-label="Simulador de Emma" hidden>
+        <header>
+          <img src="assets/compania360/avatar/sonrisa.webp" width="62" height="62" alt="">
+          <div><h2>Simulador de Emma</h2><strong>PRÁCTICA · CENTRAL SIMULADA</strong></div>
+        </header>
+        <p>Probá con frases ficticias. Esta práctica no envía avisos ni moviliza unidades. Los resultados se borran al salir.</p>
+        <form id="labForm" autocomplete="off">
+          <label for="labInput" id="labPrompt">¿Qué le diría el socio a Emma?</label>
+          <input id="labInput" type="text" maxlength="160" placeholder="Ej. Me caí y no puedo levantarme" required>
+          <div class="labControls">
+            <button type="submit" id="labRun">Probar frase</button>
+            <button type="button" id="labVoice" hidden>Probar por voz</button>
+            <button type="button" id="labReset">Reiniciar</button>
+          </div>
+        </form>
+        <p id="labContext">Para medir el reconocimiento con el micrófono, entrá al simulador desde la APK de Socio.</p>
+        <div role="status" aria-live="polite" id="labState">Esperando una frase de prueba.</div>
+        <ol id="labLog" aria-label="Pasos de la simulación"></ol>
+        <button type="button" id="labNext" hidden>Simular recepción</button>
+      </section>
       <!-- 1. SOCIOS -->
       <section data-admin-section="socios" class="admin-card" aria-label="Gestión de socios">
         <h2>1. Socios <span class="section-badge" id="sociosCount">0</span></h2>
@@ -354,6 +376,8 @@
   <script src="js/state-machine.js"></script>
   <script src="js/store.js?v=20261120-archive-v1"></script>
   <script src="js/app-admin.js?v=20261120-staff-access-v4"></script>
+  <script src="js/compania360-core.js?v=emma1"></script>
+  <script src="js/emma-admin.js?v=1"></script>
   <script src="js/vida360-admin.js?v=1"></script>
   <script src="js/admin-supervisores.js"></script>
   <script src="js/healthcheck.js"></script>

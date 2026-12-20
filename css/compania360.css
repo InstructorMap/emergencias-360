@@ -61,3 +61,17 @@ body.emp-themed #appNormal .bottom-nav #nav-compania360 .nav-text{font-size:10px
 #compania360 .c360-background h3{font-size:1em;margin:0 0 5px}
 #compania360 #c360BackgroundToggle{width:100%}
 #compania360 #c360Cancel,#compania360 #c360Stop{background:var(--c-raised);min-height:64px}
+#compania360 #c360HandsHint{text-align:center;color:var(--c-muted);line-height:1.32;margin:0}
+#compania360 #c360End{background:var(--c-raised)}
+#compania360[data-turn="sos"] #c360Avatar{border-color:#c62540;box-shadow:0 0 0 6px #c6254028}
+#compania360[data-turn="sos"] #c360Status{font-weight:800;color:var(--c-text)}
+#compania360 .c360-rescue-bar{position:sticky;top:0;z-index:2;background:var(--c-bg);padding:3px 0}
+#compania360 #c360EmergencyDetails{order:0}
+#compania360[data-turn="sos"] #c360EmergencyDetails{order:1}
+#compania360[data-turn="sos"] .c360-links,#compania360[data-turn="sos"] #c360HandsHint{display:none}
+#compania360 .c360-talk:has(#c360End:not([hidden])):has(#c360Stop:not([hidden])){grid-template-columns:1fr 1fr}
+#compania360 #c360Cancel{background:var(--c-accent);color:var(--c-accent-text)}
+@media(prefers-reduced-motion:no-preference){
+  #compania360[data-state="escuchando"]:not([data-static]) #c360Avatar{animation:emma-listen 1.7s ease-in-out infinite}
+  @keyframes emma-listen{50%{box-shadow:0 0 0 9px #28a79524}}
+}

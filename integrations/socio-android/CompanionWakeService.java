@@ -27,7 +27,7 @@ public final class CompanionWakeService extends Service {
  private PowerManager.WakeLock wakeLock;
  private int generation;
  private static volatile VoiceSos session;
- private boolean asking,waiting,sending;
+ private boolean asking,waiting,sending,retried;
  private long deadline;
  private String speechKey="";
  static void prepare(VoiceSos user){disarm();session=user;}
@@ -49,6 +49,15 @@ public final class CompanionWakeService extends Service {
    score=Math.min(score,word.optDouble("conf",0));
   }
   return score;
+ }
+ // A low confidence filler may coexist with a clear request. This may prompt, never send.
+ private static boolean hasClearWord(JSONObject result){
+  org.json.JSONArray words=result.optJSONArray("result");
+  if(words!=null)for(int i=0;i<words.length();i++){
+   JSONObject w=words.optJSONObject(i);
+   if(w!=null&&w.optDouble("conf",0)>=0.8&&"help".equals(CompanionWakeWords.classify(w.optString("word"))))return true;
+  }
+  return false;
  }
  private long lastEvent;
  private String status="Preparando escucha local…";
@@ -121,7 +130,8 @@ public final class CompanionWakeService extends Service {
   if(listener!=null)return;
   try{
    final int token=++generation;
-   recognizer=waiting?new Recognizer(model,16000.0f):new Recognizer(model,16000.0f,new org.json.JSONArray(Arrays.asList(CompanionWakeWords.KEYWORDS)).toString());
+   // A narrow grammar can drop "no" or turn unrelated speech into a command.
+   recognizer=new Recognizer(model,16000.0f);
    recognizer.setWords(true);
    listener=new SpeechService(recognizer,16000.0f);
    boolean ok=listener.startListening(new RecognitionListener(){
@@ -134,7 +144,7 @@ public final class CompanionWakeService extends Service {
      String text=result.optString("text","").trim();
      if(!text.isEmpty()){
       if(waiting)answer(text,confidence(result));
-      else if(confidence(result)>=0.80)heard(text);
+      else if(confidence(result)>=0.60||("help".equals(CompanionWakeWords.classify(text))&&hasClearWord(result)))heard(text);
      }}catch(Exception ignored){}});}
    });
    if(!ok)throw new IllegalStateException("capture");
@@ -143,12 +153,12 @@ public final class CompanionWakeService extends Service {
  }
  private void heard(String raw){
   String kind=CompanionWakeWords.classify(raw);if(kind.isEmpty())return;
-  long now=SystemClock.elapsedRealtime();if(lastEvent!=0&&now-lastEvent<10000)return;lastEvent=now;
+  long now=SystemClock.elapsedRealtime();if(lastEvent!=0&&now-lastEvent<4000)return;lastEvent=now;retried=false;
   boolean help="help".equals(kind);
   boolean canAsk=help&&session!=null&&session.valid()&&voiceReady;
-  String msg=canAsk?"¿Necesitás ayuda? ¿Envío ahora una alerta de emergencia a Central emep? Decí sí o no.":
-    help?"Abrí SOS o llamá por teléfono. No envié ninguna alerta.":"Hola. Soy Clara, tu acompañante de emep. Abrí la app para conversar.";
-  notifyEvent(help,canAsk?"Respondé a Clara o abrí SOS. Todavía no se envió una alerta.":msg.replace("emep","EMP"));
+  String msg=canAsk?CompanionWakeWords.QUESTION:
+    help?"Abrí SOS o llamá por teléfono. No envié ninguna alerta.":"Hola. Soy Emma, tu acompañante de emep. Abrí la app para conversar.";
+  notifyEvent(help,canAsk?"Respondé a Emma o abrí SOS. Todavía no se envió una alerta.":msg.replace("emep","EMP"));
   say(msg,canAsk);
  }
  private void say(String msg,boolean question){
@@ -163,9 +173,9 @@ public final class CompanionWakeService extends Service {
   if(!speaking||!speechKey.equals(key)||!active)return;
   speaking=false;waiting=asking&&complete&&!paused()&&session!=null&&session.valid();asking=false;
   if(waiting){
-   deadline=SystemClock.elapsedRealtime()+9000;
+   deadline=SystemClock.elapsedRealtime()+CompanionWakeWords.SOS_WINDOW_MS;
    final long until=deadline;
-   main.postDelayed(()->{if(waiting&&deadline==until&&active)answer("",0);},9000);
+   main.postDelayed(()->{if(waiting&&deadline==until&&active)answer("",0);},CompanionWakeWords.SOS_WINDOW_MS);
   }
   resumeListening();
  }
@@ -173,18 +183,26 @@ public final class CompanionWakeService extends Service {
   if(!waiting||paused()||!active)return;
   waiting=false;clearMic();
   final VoiceSos user=session;
-  if(SystemClock.elapsedRealtime()>deadline||user==null||!user.valid()||!CompanionWakeWords.confirms(text,score,true)){
-   String msg="No envié ninguna alerta. Si necesitás ayuda, abrí SOS o llamá por teléfono.";
+  String decision=CompanionWakeWords.verdict(text,score);
+  boolean expired=SystemClock.elapsedRealtime()>deadline;
+  if("no".equals(decision)||user==null||!user.valid()||expired||!"yes".equals(decision)){
+   if(!retried&&user!=null&&user.valid()&&"unclear".equals(decision)&&(!expired||text.isEmpty())){
+    retried=true;say(CompanionWakeWords.RETRY,true);return;
+   }
+   String msg="No envié una alerta. Si necesitás ayuda, abrí SOS o llamá por teléfono.";
    notifyEvent(true,msg);say(msg,false);return;
   }
   sending=true;update("Enviando SOS. Si no recibís confirmación, llamá por teléfono.");
   new Thread(()->{
    boolean sent=false;
-   try{if(user==session)sent=user.send();}catch(Exception ignored){}
+   try{if(session!=null&&user.owner.equals(session.owner)&&user.dni.equals(session.dni))sent=user.send();}catch(Exception ignored){}
    final boolean ok=sent;
    main.post(()->{
-    sending=false;
-    if(!active||session==null||!session.owner.equals(user.owner))return;
+    sending=false;lastEvent=SystemClock.elapsedRealtime();
+    if(!active||session==null||!session.owner.equals(user.owner)||paused()){
+     if(active&&session!=null&&session.owner.equals(user.owner))notifyEvent(true,ok?"Alerta registrada. Falta confirmación de Central.":"Envío sin verificar. Llamá por teléfono.");
+     if(active)resumeListening();return;
+    }
     String msg=ok?"Alerta registrada en el servidor. Aguardá la confirmación de Central. Todavía no se confirmó un móvil.":
       "No pude verificar el envío. Llamá por teléfono ahora.";
     notifyEvent(true,msg);say(msg,false);

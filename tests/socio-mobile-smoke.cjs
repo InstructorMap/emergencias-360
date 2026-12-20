@@ -19,7 +19,14 @@ function mock(){
   S.createServiceRequest=async data=>{prompts.push(data);return {id:'b',estado:'RECIBIDA',...data,created_at:new Date().toISOString()};};
   S.createSOSIncident=async()=>{sosCount++;throw Error('Solo pruebas');};
   window.Capacitor={isNativePlatform:()=>true,Plugins:{
-    SocioAccessibility:{speakCompanion:async({text})=>words.push(text),listen:async o=>o.mode==='confirmation'?{text:window.answer||'',confirmed:window.approved===true}:{text:window.reply||''},requestCompanionMic:async()=>({granted:true}),setCompanionForeground:async()=>{}},
+    SocioAccessibility:{speakCompanion:async({text})=>words.push(text),listen:async o=>{
+      (window.turns??=[]).push(o);
+      if(window.queue?.length)return window.queue.shift();
+      if(o.mode==='confirmation')return {text:window.answer||'',confirmed:window.approved===true,decision:window.approved&&window.answer!=='no'?'yes':window.answer==='no'?'no':'unclear'};
+      const reply=window.reply;window.reply='';
+      if(!reply)throw Error('No se detectó voz');
+      return {text:reply};
+    },requestCompanionMic:async()=>({granted:true}),setCompanionForeground:async()=>{}},
     SocioReminders:{consume:async()=>({}),sync:async o=>{slots=o.slots;const n=slots.filter(x=>!x.greeting).length;return {scheduled:n,expected:n+slots.length,followups:n,enabled:true,exact:true,greetings:slots.length-n};}},
     LocalNotifications:{addListener:()=>{},getPending:async()=>({notifications:[]})}
   }};
@@ -47,7 +54,7 @@ function mock(){
  await page.waitForFunction(()=>document.querySelector('#socioGreeting').textContent.includes('Elena'));
  await page.waitForTimeout(350);
  await shot('inicio');
- assert.equal(await page.locator('.bottom-nav button:visible').count(),4);
+ assert.equal(await page.locator('.bottom-nav button:visible').count(),5);
  assert.equal(await page.locator('.simple-grid button:visible').count(),4);
  assert.equal(await page.evaluate(()=>slots.length),2);
  await page.evaluate(()=>{document.documentElement.dataset.theme='light';document.body.dataset.theme='light';document.body.classList.remove('theme-dark');document.body.classList.add('theme-light');});
@@ -71,7 +78,7 @@ function mock(){
  await click('#familyReport');await shot('informe');
  await click('#nav-inicio');await click('#vida360Open');await shot('vida');
  await page.getByRole('button',{name:'Mis juegos',exact:true}).click();await shot('juegos');
- await click('#nav-inicio');await click('#compania360Open');await shot('clara');
+ await click('#nav-inicio');await click('#compania360Open');await shot('emma');
  await click('#nav-inicio');await click('.simple-emergency');await shot('sos');
  await click('#nav-credencial');await shot('credencial');
  await click('#nav-inicio');await click('#btnSOSInicio');
@@ -87,20 +94,59 @@ function mock(){
    }
  }
  assert.equal(await page.evaluate(()=>sosCount),0);
- assert.match(await page.evaluate(()=>words[0]),/Clara.*emep/);
- const talk=async (text,answer,approved)=>{
+ assert.match(await page.evaluate(()=>words[0]),/Emma.*emep/);
+ const talk=async(text,answer,approved)=>{
    await page.evaluate(a=>Object.assign(window,a),{reply:text,answer,approved});
-   await click('#c360Mic');await page.waitForTimeout(120);
+   await click('#c360Mic');await page.waitForTimeout(420);
  };
  await talk('sí','sí',true);
- await talk('necesito ayuda','no',true);
+ await talk('necesito ayuda','no',false);
  await talk('necesito ayuda','sí',false);
  assert.equal(await page.evaluate(()=>sosCount),0);
  await talk('ya la tomé','sí',true);
  assert.equal(await page.evaluate(()=>E360Store.getDoseHistory()[0].status),'tomada');
- await talk('necesito ayuda','sí',true);
- assert.equal(await page.evaluate(()=>sosCount),1);
+ await click('#nav-inicio');
+ await page.evaluate(()=>{window.turns=[];window.queue=[
+  {text:'Estoy contenta'},{text:'Me gusta leer'},{text:'Emma por favor me siento mal'},
+  {text:'mmm',confirmed:false,decision:'unclear'},{text:'ok dale',confirmed:true,decision:'yes'}];});
+ await click('#compania360Open');
+ await page.waitForFunction(()=>sosCount===1);
+ assert.deepEqual(await page.evaluate(()=>turns.map(t=>t.mode)),['conversation','conversation','conversation','confirmation','confirmation']);
  assert.match(await page.innerText('#c360DispatchStatus'),/No se confirmó/);
+ await page.waitForTimeout(400);
+ assert.equal(await page.evaluate(()=>sosCount),1);
+ await shot('emma-fallo');
+ await page.evaluate(()=>{window.queue=[{text:'auxilio'},{text:'sí',decision:'yes',confirmed:false},{text:'no',decision:'no',confirmed:false}];});
+ await click('#c360Mic');await page.waitForTimeout(450);
+ assert.equal(await page.evaluate(()=>sosCount),1);
+ await page.evaluate(()=>{window.turns=[];window.queue=[{text:'quiero conversar'},{text:'hasta luego'}];});
+ await click('#c360Mic');await page.waitForTimeout(660);
+ assert.equal(await page.evaluate(()=>turns.length),2);
+ await page.evaluate(()=>{window.turns=[];window.queue=[{text:'necesito una ambulancia'},{text:'si no',decision:'no',confirmed:false}];});
+ await click('#c360Mic');await page.waitForTimeout(350);
+ assert.equal(await page.evaluate(()=>turns.length),2);
+ assert.equal(await page.evaluate(()=>sosCount),1);
+ // A delayed final result after leaving Emma cannot dispatch or restart capture.
+ await page.evaluate(()=>{
+   window.turns=[];
+   Capacitor.Plugins.SocioAccessibility.listen=async o=>{
+     turns.push(o);
+     if(o.mode==='conversation')return {text:'Emma necesito ayuda'};
+     return new Promise(resolve=>window.releaseSOS=resolve);
+   };
+ });
+ await click('#c360Mic');await page.waitForFunction(()=>!!window.releaseSOS);
+ await click('#nav-inicio');
+ await page.evaluate(()=>releaseSOS({text:'sí',confirmed:true,decision:'yes'}));await page.waitForTimeout(300);
+ assert.equal(await page.evaluate(()=>sosCount),1);
+ assert.equal(await page.evaluate(()=>turns.length),2);
+ // Swiping the dock must not start recording.
+ const rect=await page.locator('#compania360Open').boundingBox();
+ await page.mouse.move(rect.x+rect.width/2,rect.y+20);await page.mouse.down();
+ await page.mouse.move(22,rect.y+20,{steps:6});await page.mouse.up();
+ assert.equal(await page.locator('.bottom-nav').getAttribute('data-emma'),'left');
+ assert.equal(await page.isVisible('#tab-inicio'),true);
+ await click('#accessDock');assert.equal(await page.isVisible('#empAccessibilityPanel'),true);
  assert.deepEqual(errors,[]);
  console.log('OK · Socio completo con navegación, alarmas, alertas, permisos y pantallas móviles.');
  }finally{await browser.close();}

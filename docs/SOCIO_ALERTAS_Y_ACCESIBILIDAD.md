@@ -1,6 +1,6 @@
 # EMP Socio · navegación, alarmas y acompañamiento
 
-La barra inferior contiene Inicio, Alertas, Credencial y Perfil. Inicio reúne Pedir asistencia, Mi salud, Mi familia y Mi bienestar. Compañía 360 usa las imágenes del repositorio y presenta a Clara. La comprobación de versiones revisa los APK estables de Socio al abrir la aplicación y al volver tras seis horas. La descarga requiere una acción del socio.
+La barra inferior contiene Inicio, Alertas, Emma, Credencial y Perfil. Inicio reúne Pedir asistencia, Mi salud, Mi familia y Mi bienestar. Compañía 360 usa las imágenes del repositorio y presenta a Emma. La comprobación de versiones revisa los APK estables de Socio al abrir la aplicación y al volver tras seis horas. La descarga requiere una acción del socio.
 
 ## Medicación
 
@@ -12,7 +12,7 @@ El trabajador de avisos familiares comprueba consentimiento, vínculo aceptado y
 
 La lectura automática está activada al entrar en Compañía. La conversación general en línea se recuerda solo después de la autorización en el dispositivo y puede revocarse. El reconocimiento de ayuda y la confirmación de tomas son locales. La toma por voz exige un único registro vencido pendiente de hoy y una segunda respuesta. En caso de duda se abre la lista.
 
-El micrófono en segundo plano requiere activación y permisos. Una palabra de ayuda inicia una pregunta. La respuesta final afirmativa tiene una ventana de nueve segundos después de que la voz termina de preguntar. El reconocimiento no identifica al hablante. Una voz cercana podría responder. Ante cancelación, baja confianza, ausencia de voz o vencimiento no se inicia el envío. En segundo plano se utiliza únicamente la sesión vigente en memoria. Si vence, hay que regresar a la app. El incidente queda sin GPS nuevo y Central debe verificar la ubicación. Registro en servidor, confirmación de Central y móvil asignado son estados diferentes.
+El micrófono en segundo plano requiere activación y permisos. Una palabra de ayuda inicia una pregunta. La respuesta final afirmativa tiene una ventana de catorce segundos después de que la voz termina de preguntar. El reconocimiento no identifica al hablante. Una voz cercana podría responder. Una cancelación detiene el pedido. El silencio y la baja confianza permiten una única repregunta. Sin confirmación, no se inicia el envío. Consultar [la guía de Emma](COMPANIA360_AJUSTE_VOZ.md) para practicar como administrador. En segundo plano se utiliza únicamente la sesión vigente en memoria. Si vence, hay que regresar a la app. El incidente queda sin GPS nuevo y Central debe verificar la ubicación. Registro en servidor, confirmación de Central y móvil asignado son estados diferentes.
 
 ## Verificación pendiente en equipo de prueba
 

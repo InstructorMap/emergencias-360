@@ -52,7 +52,7 @@ public class SocioAccessibilityPlugin extends Plugin {
  }
  private void startVoice(){
  try{
- String grammar=new org.json.JSONArray(java.util.Arrays.asList("inicio","ir al inicio","credencial","mi credencial","abrir credencial","beneficios","cuenta","mi cuenta","sos","abrir sos","emergencia","pedir ayuda","medicación","mi medicación","mis medicamentos","ficha médica","mi ficha médica","red familiar","mi red familiar","dispositivos sos","apariencia","leer pantalla","estado de emergencia","perfil","clara","compañía","mi familia","mi salud","mi bienestar","mis solicitudes","asistencia","pedir asistencia","alertas","mis alertas","[unk]")).toString();
+ String grammar=new org.json.JSONArray(java.util.Arrays.asList("inicio","ir al inicio","credencial","mi credencial","abrir credencial","beneficios","cuenta","mi cuenta","sos","abrir sos","emergencia","pedir ayuda","medicación","mi medicación","mis medicamentos","ficha médica","mi ficha médica","red familiar","mi red familiar","dispositivos sos","apariencia","leer pantalla","estado de emergencia","perfil","emma","ema","compañía","mi familia","mi salud","mi bienestar","mis solicitudes","asistencia","pedir asistencia","alertas","mis alertas","[unk]")).toString();
  final int generation=++voiceGeneration;
  final boolean confirmation="confirmation".equals(pending.getString("mode","command"));
  final boolean conversation="conversation".equals(pending.getString("mode","command"));
@@ -62,9 +62,9 @@ public class SocioAccessibilityPlugin extends Plugin {
  service=new SpeechService(recognizer,16000.0f);
  boolean started=service.startListening(new RecognitionListener(){
  public void onPartialResult(String h){handler.post(()->{if(generation!=voiceGeneration||pending==null)return;try{
-  if(conversation&&!micEvidence){micEvidence=true;notifyListeners("companionMicActive",new JSObject());}
+  if((conversation||confirmation)&&!micEvidence){micEvidence=true;notifyListeners("companionMicActive",new JSObject());}
   String t=new org.json.JSONObject(h).optString("partial").trim();
-  if(conversation&&!t.isEmpty()&&!t.contains("[unk]")&&!t.equals(partialText)){partialText=t;JSObject data=new JSObject();data.put("text",t);notifyListeners("companionPartial",data);}
+  if((conversation||confirmation)&&!t.isEmpty()&&!t.contains("[unk]")&&!t.equals(partialText)){partialText=t;JSObject data=new JSObject();data.put("text",t);notifyListeners("companionPartial",data);}
  }catch(Exception ignored){}});}
  public void onResult(String h){accept(h);}
  public void onFinalResult(String h){accept(h);}
@@ -74,19 +74,25 @@ public class SocioAccessibilityPlugin extends Plugin {
  String t=parsed.optString("text").trim();
  if(confirmation&&!t.isEmpty()){
   boolean forSos="sos".equals(pending.getString("target",""));
-  if(!CompanionWakeWords.confirms(t,CompanionWakeService.confidence(parsed),forSos))finishVoice(null,"Sin confirmación");
-  else finishVoice(t,null);
+  double confidence=CompanionWakeService.confidence(parsed);
+  if(forSos)finishVoice(t,null,CompanionWakeWords.verdict(t,confidence),confidence);
+  else if(CompanionWakeWords.confirms(t,confidence,false))finishVoice(t,null,"yes",confidence);
+  else finishVoice(null,"Sin confirmación");
  }else if(!t.isEmpty()&&!t.contains("[unk]"))finishVoice(t,null);}catch(Exception ignored){}});}
  });
  if(!started){finishVoice(null,"No se pudo iniciar el micrófono");return;}
- handler.postDelayed(timeout,confirmation?9000:conversation?20000:12000);
+ boolean sos=confirmation&&"sos".equals(pending.getString("target",""));
+ handler.postDelayed(timeout,sos?CompanionWakeWords.SOS_WINDOW_MS:confirmation?9000:conversation?20000:12000);
  }catch(Exception e){finishVoice(null,"No se pudo iniciar la escucha local");}
  }
- private void finishVoice(String text,String error){
+ private void finishVoice(String text,String error){finishVoice(text,error,"",0);}
+ private void finishVoice(String text,String error,String verdict,double confidence){
  voiceGeneration++;handler.removeCallbacks(timeout);PluginCall call=pending;pending=null;
  if(service!=null){service.stop();service.shutdown();service=null;}
  if(recognizer!=null){recognizer.close();recognizer=null;}
- if(call!=null){updateCaptureHold();if(error!=null)call.reject(error);else{JSObject out=new JSObject();out.put("text",text);out.put("confirmed","confirmation".equals(call.getString("mode","command")));call.resolve(out);}}
+ if(call!=null){updateCaptureHold();if(error!=null)call.reject(error);else{JSObject out=new JSObject();out.put("text",text);if("confirmation".equals(call.getString("mode","command"))){
+   out.put("confirmed","yes".equals(verdict));out.put("decision",verdict);out.put("confidence",confidence);
+  }call.resolve(out);}}
  }
  private void cancelVoice(){if(companionPermission!=null){PluginCall c=companionPermission;companionPermission=null;c.reject("Escucha cancelada");}if(permissionPending!=null){PluginCall call=permissionPending;permissionPending=null;call.reject("Escucha cancelada");}finishVoice(null,"Escucha cancelada");}
  @PluginMethod public void requestCompanionNotifications(PluginCall call){getActivity().runOnUiThread(()->{

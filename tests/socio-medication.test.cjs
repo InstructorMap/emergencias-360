@@ -35,7 +35,7 @@ test('un rechazo, una alarma faltante, un canal bloqueado o una repetición falt
   assert.equal(M.verify(slots,ok),'exact');assert.equal(M.verify(slots,{...ok,exact:false}),'approx');
 });
 test('el diálogo de medicación y las confirmaciones se quedan en el dispositivo',()=>{
-  assert.equal(C.classify('Clara, ya la tomé').kind,'dose');
+  assert.equal(C.classify('Emma, ya la tomé').kind,'dose');
   for(const text of ['Ya la tomé','sí','sí enviar alerta','sí ya la tomé','cancelar','no','mis solicitudes'])assert.equal(C.safeCloudText(text),false);
   assert.equal(C.classify('Ya la tomé pero no puedo respirar').kind,'sos');
 });

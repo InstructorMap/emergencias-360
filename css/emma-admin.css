@@ -1,0 +1,18 @@
+#emmaLab{max-width:710px;margin:18px auto;padding:clamp(14px,4vw,26px);line-height:1.45;overflow-wrap:anywhere}
+#emmaLab [hidden]{display:none!important}
+#emmaLab header{display:flex;align-items:center;gap:15px}
+#emmaLab h2{margin:0 0 6px}
+#emmaLab header img{border-radius:50%;border:2px solid #318185}
+#emmaLab header strong{display:inline-block;font-size:12px;letter-spacing:.04em;background:#ffedb9;color:#643600;border-radius:5px;padding:3px 8px}
+#emmaLab p{margin:14px 0}
+#emmaLab label{display:block;font-weight:700}
+#emmaLab :is(input,button){box-sizing:border-box;max-width:100%;font:inherit;min-height:48px;padding:10px 13px;border:1px solid #7692a7;border-radius:12px}
+#emmaLab input{width:100%;margin:8px 0 12px;background:#fff;color:#123250}
+#emmaLab .labControls{display:flex;flex-wrap:wrap;gap:9px}
+#emmaLab button{cursor:pointer;background:#0d5963;color:#fff;font-weight:700;border-color:transparent}
+#emmaLab button:disabled{opacity:.55;cursor:default}
+#emmaLab #labReset{background:#e4eff8;color:#13334c}
+#emmaLab #labState{padding:12px;border-radius:10px;background:#dff4f3;color:#09474e;font-weight:700}
+#emmaLab #labContext{font-size:.93rem}
+#emmaLab #labLog{padding-left:25px}
+#emmaLab li{margin:9px 0;padding:3px 6px}

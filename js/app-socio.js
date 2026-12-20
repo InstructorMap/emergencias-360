@@ -660,12 +660,27 @@
     const status = document.getElementById('c360DispatchStatus');
     window.Compania360?.bindSOS?.(async owner=>{
       const profile=Store.getActiveProfile();
-      if(!owner||owner!==Store.getUser()?.id||!Store.isLoggedIn()||profile?.role!=='socio'||profile.mustChangePassword||
+      if(!owner||owner!==Store.getUser()?.id||!Store.isLoggedIn()||profile?.role!=='socio'||profile.mustChangePassword||(profile.userId&&profile.userId!==owner)||
          document.hidden||document.getElementById('tab-compania360')?.hidden||holdTimer||sosFired||btn.disabled)return;
-      if(!navigator.onLine)return 'No hay conexión. No se envió el aviso. Usá las llamadas.';
+      if(status?.dataset)delete status.dataset.incident;
+      if(!navigator.onLine){
+        status.textContent='No hay conexión. No se envió el aviso. Usá las llamadas.';
+        return status.textContent;
+      }
       sosFired=true;
       status.textContent='Enviando alerta. Si no llega la confirmación, llamá por teléfono.';
-      await fireSOS('c360ConfirmSOS');
+      // A notification plugin or slow network must not leave the member waiting in silence.
+      // Keep the existing in-flight guard until the single original request actually settles.
+      const initial=status.textContent;
+      let timer;
+      try{
+        await Promise.race([
+          fireSOS('c360ConfirmSOS'),
+          new Promise(resolve=>{timer=setTimeout(resolve,9500);})
+        ]);
+      }finally{if(timer)clearTimeout(timer);}
+      if(Store.getUser()?.id!==owner)return;
+      if(status.textContent===initial)status.textContent='El envío sigue sin confirmación. Llamá por teléfono ahora.';
       return status.textContent;
     });
     btn.addEventListener('click', e => {
@@ -684,6 +699,7 @@
       }
       if (Store.getUser()?.id !== owner || !Store.isLoggedIn() || sosFired || document.hidden || document.getElementById('tab-compania360')?.hidden) return;
       sosFired = true;
+      if(status?.dataset)delete status.dataset.incident;
       if (status) status.textContent = 'Enviando alerta. Aguardá la confirmación del servidor; si no llega, llamá por teléfono.';
       void fireSOS('c360ConfirmSOS');
     });
@@ -722,7 +738,10 @@
       if (!incident?.id) throw new Error('No se confirmó el registro de la alerta');
       persisted = incident;
       if (companion && Store.getUser()?.id !== owner) { sosFired = false; return; }
-      if (companion) report('Alerta registrada en servidor. Aguardando confirmación de Central.');
+      if (companion) {
+        if(status?.dataset)status.dataset.incident=incident.id;
+        report('Alerta registrada en servidor. Aguardando confirmación de Central.');
+      }
       setSOSVisual('confirmado');
       currentIncident = incident;
       renderIncident(incident);
@@ -747,7 +766,7 @@
       } else {
         setSOSVisual('error');
         setTimeout(() => setSOSVisual('reposo'), 4000);
-        report('No se confirmó la recepción de la alerta. No asumas que fue recibida; llamá por teléfono.');
+        report('No se confirmó la recepción de la alerta. Llamá por teléfono ahora.');
         toast('Error al emitir SOS: ' + fmtErr(err));
         sosFired = false;
       }

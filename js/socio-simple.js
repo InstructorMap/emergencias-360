@@ -54,10 +54,11 @@ $('simpleBack').onclick=()=>{
   back=true;go(stack.pop()||'inicio');
 };
 app.addEventListener('click',ev=>{const btn=ev.target.closest('[data-go]');if(btn)go(btn.dataset.go);});
-$('accessDock').onclick=()=>$('empAccessibilityToggle')?.click();
-$('setupClara').onclick=()=>{$('compania360Open').click();$('c360Settings').click();};
+$('adminRehearsal').hidden=!window.Capacitor?.isNativePlatform?.();
+$('profileAccess').onclick=$('accessDock').onclick=()=>$('empAccessibilityToggle')?.click();
+$('setupEmma').onclick=()=>{$('compania360Open').click();$('c360Settings').click();};
 $('voiceGuide').onclick=async()=>{
-  const t='Hola, soy Clara, tu acompañante de emep. Para pedir ayuda urgente, mantené apretado el botón rojo durante un segundo y medio. Para conversar, tocá Compañía y después Hablar. Para escuchar esta pantalla, elegí accesibilidad y leer pantalla.';
+  const t='Hola, soy Emma, tu acompañante de emep. Para pedir ayuda urgente, mantené apretado el botón rojo durante un segundo y medio. Para conversar, tocá la cara de Emma en la barra inferior. Para escuchar esta pantalla, elegí accesibilidad y leer pantalla.';
   try{await window.Capacitor.Plugins.SocioAccessibility.speakCompanion({text:t});}catch{window.alert(t.replace('emep','EMP'));}
 };
 $('familyReport').onclick=()=>{$('vida360Open').click();window.Vida360?.openSection('family');};
@@ -123,7 +124,7 @@ function refresh(){
     out.unshift({key:'sos:'+i.id+':'+i.status,title:'Estado de emergencia',detail:window.Compania360Core.incidentStatus([i],navigator.onLine),target:'sos',icon:'socio/boton_sos.webp'});
   const hello=read('hello','');
   if(hello&&String(hh).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')>=hello)
-    out.push({key:'hello:'+M.key(now),title:'Clara · Compañía 360',detail:'¿Cómo estás hoy? Tocá para conversar.',target:'compania360',icon:'compania360/avatar/sonrisa.webp'});
+    out.push({key:'hello:'+M.key(now),title:'Emma · Compañía 360',detail:'¿Cómo estás hoy? Tocá para conversar.',target:'compania360',icon:'compania360/avatar/sonrisa.webp'});
   events=[...out,...pushes];renderAlerts();
   const hint=$('homeReminder');hint.hidden=!due.length&&!alarmIssue;
   hint.textContent=due.length?due.length+(due.length===1?' toma sin confirmar':' tomas sin confirmar')+' · Revisar ›':alarmIssue;
