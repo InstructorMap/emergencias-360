@@ -86,7 +86,7 @@ jobs:
           gradle.beforeProject { p ->
               [p.buildscript.repositories, p.repositories].each { repos ->
                   repos.google()
-                  repos.maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+                  repos.maven { url = java.net.URI.create("https://maven-central.storage-download.googleapis.com/maven2/") }
               }
           }
           GRADLE
