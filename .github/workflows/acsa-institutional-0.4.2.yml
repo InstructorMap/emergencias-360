@@ -10,7 +10,7 @@ concurrency:
   group: acsa-institutional-${{ github.ref }}
   cancel-in-progress: true
 env:
-  ACSA_SOURCE: 183288b6e4d1f2ec9df34728733771b1943dbc0a
+  ACSA_SOURCE: 1904669964dac3879e461be179014d3f7f99fc91
   ACSA_CERT_SHA256: 16fa92e04b558975a340311fd50744c0270bccaf0b37d2141428354b01b27d6c
   ACSA_VERSION_CODE: '40200'
 jobs:
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: InstructorMap/yuna-academy
-          ref: 183288b6e4d1f2ec9df34728733771b1943dbc0a
+          ref: 1904669964dac3879e461be179014d3f7f99fc91
           path: source
           lfs: true
           persist-credentials: false
@@ -92,7 +92,7 @@ jobs:
           set -euo pipefail
           apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
           test -f "$apk"
-          for asset in assets/case-check.mjs assets/case-voice/location.wav assets/case-voice/timing.wav assets/field-room.mjs assets/scene-brief.mjs assets/case-voice/dispatch.wav assets/case-voice/helloApollo.wav assets/case-voice/helloPatient.wav assets/case-voice/helloSophia.wav assets/kokoro-core.mjs assets/kokoro-client.mjs assets/kokoro-worker.mjs editorial/index.html editorial/audio/capitulo-piloto-kokoro.mp3 editorial/materiales/ACSA_Manual_Capitulo_Piloto.pdf editorial/materiales/ACSA_Pocket_10_fichas_piloto.pdf; do
+          for asset in assets/xr-studio.mjs assets/xr-replies.mjs assets/sim-engine.mjs assets/field-controls.mjs assets/case-check.mjs assets/case-voice/location.wav assets/case-voice/timing.wav assets/field-room.mjs assets/scene-brief.mjs assets/case-voice/dispatch.wav assets/case-voice/helloApollo.wav assets/case-voice/helloPatient.wav assets/case-voice/helloSophia.wav assets/kokoro-core.mjs assets/kokoro-client.mjs assets/kokoro-worker.mjs editorial/index.html editorial/audio/capitulo-piloto-kokoro.mp3 editorial/materiales/ACSA_Manual_Capitulo_Piloto.pdf editorial/materiales/ACSA_Pocket_10_fichas_piloto.pdf; do
             unzip -p "$apk" "assets/public/$asset" | cmp - "www/$asset"
           done
           aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
