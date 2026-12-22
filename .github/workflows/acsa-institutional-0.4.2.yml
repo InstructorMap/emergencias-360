@@ -82,8 +82,16 @@ jobs:
         working-directory: source/mobile/acsa-android/android
         run: |
           set -euo pipefail
+          cat > "$RUNNER_TEMP/acsa-repos.gradle" <<'GRADLE'
+          gradle.beforeProject { p ->
+              [p.buildscript.repositories, p.repositories].each { repos ->
+                  repos.google()
+                  repos.maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+              }
+          }
+          GRADLE
           for attempt in 1 2 3; do
-            if ./gradlew assembleRelease --no-daemon 2>&1 | tee "$RUNNER_TEMP/acsa-gradle.log"; then exit 0; fi
+            if ./gradlew --init-script "$RUNNER_TEMP/acsa-repos.gradle" assembleRelease --no-daemon --max-workers=2 2>&1 | tee "$RUNNER_TEMP/acsa-gradle.log"; then exit 0; fi
             if ! grep -Eq 'status code 429|Too Many Requests|Read timed out|Connection reset' "$RUNNER_TEMP/acsa-gradle.log" || [ "$attempt" = 3 ]; then exit 1; fi
             sleep $((attempt * 20))
           done
