@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: InstructorMap/yuna-academy
-          ref: 0146ae650638d1591e9750f69c968aa07f264bff
+          ref: ceb0549f5da569d63ab70266824ffdbded6a8438
           persist-credentials: false
           lfs: true
           path: source
@@ -20,7 +20,7 @@ jobs:
           set -eu
           cat > source/acsa/test.html <<'HTML'
           <style>*{margin:0}#host{position:relative;height:100vh} canvas{width:100%;height:100%}</style>
-          <script type="importmap">{"imports":{"three":"./assets/vendor/three-r186/build/three.module.js","three/addons/":"./assets/vendor/three-r186/examples/jsm/"}}</script><div id="host"></div><div id="room-state"></div>
+          <script type="importmap">{"imports":{"three":"./assets/vendor/three-r186/build/three.module.js","three/addons/":"./assets/vendor/three-r186/examples/jsm/"}}</script><link rel="stylesheet" href="assets/immersive-hud.css"><div id="ux-workspace" class="xr-live"><div id="host"></div><div class="xr-dock"><nav class="ux-nav"><button>Paciente</button><button>Equipo</button><button>Datos</button><button>Voz</button><button>Tutores</button></nav><div class="xr-chat"><summary>Daniel</summary></div></div></div><div id="room-state"></div>
           <script type=module>
           import {mountAmbulance} from './assets/ambulance-xr.mjs';
           window.actions=[];window.s={phase:'running',clinical:{},equipment:{},t:15,stress:.5};window.v={rr:20,hr:90,spo2:97,sbp:110,dbp:70,etco2:36};
@@ -44,7 +44,9 @@ jobs:
            await p.waitForFunction(()=>window.ready===true);
            const button=name=>p.getByRole('button',{name,exact:true});
            const target=button('Colocar en la zona marcada');
+           await p.screenshot({path:'view-initial'+width+'.jpg'});
            await button('Máscara').tap();
+           await p.screenshot({path:'view-placement'+width+'.jpg'});
            await target.tap();
            await button('Cancelar').tap();
            assert.deepEqual(await p.evaluate(()=>actions),[]);
@@ -82,7 +84,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: InstructorMap/yuna-academy
-          ref: 0146ae650638d1591e9750f69c968aa07f264bff
+          ref: ceb0549f5da569d63ab70266824ffdbded6a8438
           persist-credentials: false
           lfs: true
           path: source
@@ -96,7 +98,7 @@ jobs:
       - name: Build exact XR source inside disposable container without credentials
         run: |
           set -euo pipefail
-          test "$(git -C source rev-parse HEAD)" = "0146ae650638d1591e9750f69c968aa07f264bff"
+          test "$(git -C source rev-parse HEAD)" = "ceb0549f5da569d63ab70266824ffdbded6a8438"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" || test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
           mkdir "$RUNNER_TEMP/out"
           cp -L "$JAVA_HOME/lib/security/cacerts" "$RUNNER_TEMP/truststore"
