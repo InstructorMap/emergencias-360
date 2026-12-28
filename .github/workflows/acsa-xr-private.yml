@@ -1,0 +1,124 @@
+name: ACSA XR 0.5.9 private test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  private-test:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: InstructorMap/yuna-academy
+          ref: f4a3b50d08c8a7c570e118067ba867d48fbc5f1b
+          persist-credentials: false
+          lfs: true
+          path: source
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build exact XR source inside disposable container without credentials
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = "f4a3b50d08c8a7c570e118067ba867d48fbc5f1b"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" || test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          mkdir "$RUNNER_TEMP/out"
+          nodeHome=$(dirname "$(dirname "$(command -v node)")")
+          docker run --rm -i -v "$PWD/source:/src" -v "$RUNNER_TEMP/out:/out" \
+            -v "$JAVA_HOME:$JAVA_HOME:ro" -v "$ANDROID_HOME:$ANDROID_HOME:ro" \
+            -v "$nodeHome:/node:ro" -e JAVA_HOME -e ANDROID_HOME \
+            -e GITHUB_ACTIONS=true -e GITHUB_RUN_NUMBER=51 -w /src/mobile/acsa-android ubuntu:24.04 bash -se <<'BUILD'
+          set -euo pipefail
+          export PATH="$JAVA_HOME/bin:/node/bin:$PATH" DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq git curl unzip python3-venv ca-certificates libstdc++6 libfreetype6 fontconfig libgomp1
+          git config --global --add safe.directory /src
+          python3 --version
+          npm install --no-audit --no-fund
+          npm test
+          npm run android:prepare
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cd ..
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          node scripts/verify-apk.mjs "$apk" www
+          cp "$apk" /out/unsigned.apk
+          BUILD
+          apk="$RUNNER_TEMP/out/unsigned.apk"
+          test -f "$apk" && test ! -L "$apk" || exit 1
+          cp "$apk" "$RUNNER_TEMP/unsigned.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/unsigned.apk" > "$RUNNER_TEMP/badging"
+          grep "^package: name='ar.com.acsaedu.app' versionCode='40051' versionName='0.5.9'" "$RUNNER_TEMP/badging"
+      - name: Sign and verify with EMP on the host
+        env:
+          EMP_KEYSTORE_BASE64: ${{ secrets.EMP_KEYSTORE_BASE64 }}
+          EMP_KEYSTORE_PASSWORD: ${{ secrets.EMP_KEYSTORE_PASSWORD }}
+          EMP_KEY_ALIAS: ${{ secrets.EMP_KEY_ALIAS }}
+          EMP_KEY_PASSWORD: ${{ secrets.EMP_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$EMP_KEYSTORE_BASE64" && test -n "$EMP_KEYSTORE_PASSWORD" && test -n "$EMP_KEY_ALIAS" && test -n "$EMP_KEY_PASSWORD" || { echo 'Signing secrets are not configured in this repository.'; exit 1; }
+          umask 077
+          ks="$RUNNER_TEMP/acsa-signing.p12"
+          trap 'rm -f "$ks" "$RUNNER_TEMP/acsa-aligned.apk"' EXIT
+          printf '%s' "$EMP_KEYSTORE_BASE64" | base64 --decode > "$ks"
+          keytool -list -keystore "$ks" -storetype PKCS12 -storepass:env EMP_KEYSTORE_PASSWORD -alias "$EMP_KEY_ALIAS" >/dev/null
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          apk="$RUNNER_TEMP/unsigned.apk"
+          test -f "$apk"
+          "$tools/aapt" dump badging "$apk" | grep -F "package: name='ar.com.acsaedu.app'"
+          mkdir -p signed-release
+          "$tools/zipalign" -f -P 16 4 "$apk" "$RUNNER_TEMP/acsa-aligned.apk"
+          "$tools/apksigner" sign --ks "$ks" --ks-type PKCS12 --ks-key-alias "$EMP_KEY_ALIAS" --ks-pass env:EMP_KEYSTORE_PASSWORD --key-pass env:EMP_KEY_PASSWORD --out signed-release/ACSA-release.apk "$RUNNER_TEMP/acsa-aligned.apk"
+          expected="$(keytool -exportcert -keystore "$ks" -storetype PKCS12 -storepass:env EMP_KEYSTORE_PASSWORD -alias "$EMP_KEY_ALIAS" | sha256sum | cut -d' ' -f1)"
+          "$tools/apksigner" verify --verbose --print-certs signed-release/ACSA-release.apk | tee "$RUNNER_TEMP/acsa-signature.txt"
+          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/acsa-signature.txt")"
+          test "$actual" = "$expected" || { echo 'APK signer does not match authorized keystore'; exit 1; }
+          printf '%s\n' "$actual" > signed-release/ACSA-signing-certificate.sha256
+          unzip -p "$apk" assets/public/mobile-build.json > signed-release/mobile-build.json
+          "$tools/zipalign" -c -P 16 4 signed-release/ACSA-release.apk
+          sha256sum signed-release/ACSA-release.apk > signed-release/ACSA-release.sha256
+      - name: Encrypt for private test delivery
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEBTCCAm2gAwIBAgIUDkZkbsugmqlMdEdsI3zjUF2MbZgwDQYJKoZIhvcNAQEL
+          BQAwEjEQMA4GA1UEAwwHQUNTQS1YUjAeFw0yNjEyMjgxNjQ1MDFaFw0yNjEyMzAx
+          NjQ1MDFaMBIxEDAOBgNVBAMMB0FDU0EtWFIwggGiMA0GCSqGSIb3DQEBAQUAA4IB
+          jwAwggGKAoIBgQC5/pWZ4rlsSx28iAcgBQocgmNexS6gjj2OPtAXa3E/cbw8DTIq
+          ZwT3JC4vk+aHKpLjlsEEo35H9rOi+OvN+J9kLADtgZlf3nXbYLRVi20X8YGYJ2+z
+          d/7Rui/HxF5bh5/Ic4KFfqNoaqsZBB/6LOAP7LA/fGTf8+HHWm9E8a1rw1sPyTQq
+          nXmsmoWpFJHQhhfoZtmobwwLocDM/Sc5UhduqJ4jSqETWmynREyUBnhNqPiyNWVu
+          vObL05B1xV7erSDZGWBe2rRzUT0o/kdssW+IRD0wJf3qgMDeCkvOMHM99e5S5Iel
+          tsSbdjtk6ByidL3UNX/8TR3QKX4m3CS+iHZmJOCvzj/hYDUvqpq99IvI82KKwBEE
+          L9MmeCZ0FJZh0DJT+kfAHkyfYzvq6sHMf7/OwsopxgVbDBo8YLkzWvVdVqpJlbOf
+          DuU+zlzcvz0iATDcp6wun54UoFBF9K1hdvtj6yDOUN/TCYDzS2pIEO4pbxz2MuQV
+          J3O3ryzQ0OUJy2cCAwEAAaNTMFEwHQYDVR0OBBYEFBiQ081O8E4wLBnGjOkjxg0m
+          J6WHMB8GA1UdIwQYMBaAFBiQ081O8E4wLBnGjOkjxg0mJ6WHMA8GA1UdEwEB/wQF
+          MAMBAf8wDQYJKoZIhvcNAQELBQADggGBACpBkweMKPRiTWcVpR3ab+W1CrLlEeqi
+          ag0DalHYwrwEv+eReAPY9DbDW+sExsY8iyZDAF1gYK0WaeaMBMYJ4CFrcFhVMm5o
+          JB1VOCNGDai5mwuSS5YAUg9q+Ypx6mmlv3k5bRjSlW4PGYxZ4r61fZlimIUxW9b+
+          pNzy0zsRo35OctLbiWdVncJ5GO08Pkb/ZVl9G4x/UX4d/wI8f5+4JqjOqrWJT0x5
+          CQvNICPqqQqZ1iXG4l0+xkT30Ww3NA5qXqg3Xl4lSHacaxRJQa3iCJQvB8q//0uS
+          T5OzTsTniuf1xAbVlu23PrCRFPUnGrbZEpmU1lnWO3HmrajpK1tg0zCsEkll6/C0
+          mYBxQPx3yuaOue5M4kVRq2Enszu4Tn66tzKL9yOCT2TKo8ipHzmUO2x8UH7cMVPy
+          wqpRcve72Jpys6/6zlPvpOT4ZtU11EKvzw/m5nksqMCBfT79ca2DY775V9PYC1pF
+          7Rl0ZtRFY7c0zzcZ15wHTJo7917rI4mG2g==
+          -----END CERTIFICATE-----
+          CERT
+          openssl cms -encrypt -binary -aes-256-gcm -in signed-release/ACSA-release.apk -outform DER -out ACSA.cms "$RUNNER_TEMP/recipient.pem"
+          sha256sum signed-release/ACSA-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ACSA-XR-encrypted
+          path: ACSA.cms
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
