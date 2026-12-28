@@ -1,8 +1,79 @@
-name: ACSA XR 0.5.9 private test
+name: ACSA XR 0.6.0 private test
 on: workflow_dispatch
 permissions:
   contents: read
 jobs:
+  browser:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: InstructorMap/yuna-academy
+          ref: 0146ae650638d1591e9750f69c968aa07f264bff
+          persist-credentials: false
+          lfs: true
+          path: source
+      - name: WebGL interaction and cancellation
+        run: |
+          set -eu
+          cat > source/acsa/test.html <<'HTML'
+          <style>*{margin:0}#host{position:relative;height:100vh} canvas{width:100%;height:100%}</style>
+          <script type="importmap">{"imports":{"three":"./assets/vendor/three-r186/build/three.module.js","three/addons/":"./assets/vendor/three-r186/examples/jsm/"}}</script><div id="host"></div><div id="room-state"></div>
+          <script type=module>
+          import {mountAmbulance} from './assets/ambulance-xr.mjs';
+          window.actions=[];window.s={phase:'running',clinical:{},equipment:{},t:15,stress:.5};window.v={rr:20,hr:90,spo2:97,sbp:110,dbp:70,etco2:36};
+          window.room=await mountAmbulance(host,{lowPower:true,onSelect:console.log,onXRAction(id){actions.push(id);s.equipment[id==='monitor_on'?'monitor':'oxygen']=true;room.sync(s,v);return {ok:true}}});
+          room.sync(s,v);room.view("bedside");window.ready=await room.loadAsset('patient',null,{localOnly:true});console.log('patient',ready)
+          </script>
+          HTML
+          python3 -m http.server 8010 --bind 127.0.0.1 --directory source/acsa > /tmp/server.log 2>&1 &
+          npm install --no-audit --no-fund --ignore-scripts playwright-core@1.55.0
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          import assert from 'node:assert/strict';
+          const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+          for(const [width,height] of [[760,425],[390,620]]){
+           const p=await b.newPage({viewport:{width,height},hasTouch:true});
+           const errors=[];
+           p.on('pageerror',e=>{console.error(e);errors.push(e.message)});
+           p.on('console',m=>console.log(m.text().slice(0,160)));
+           p.setDefaultTimeout(30000);
+           await p.goto('http://127.0.0.1:8010/test.html');
+           await p.waitForFunction(()=>window.ready===true);
+           const button=name=>p.getByRole('button',{name,exact:true});
+           const target=button('Colocar en la zona marcada');
+           await button('Máscara').tap();
+           await target.tap();
+           await button('Cancelar').tap();
+           assert.deepEqual(await p.evaluate(()=>actions),[]);
+           await button('Monitor').tap();
+           await target.waitFor();
+           await p.evaluate(()=>{s.phase='paused';room.sync(s,v)});
+           await target.waitFor({state:'hidden'});
+           await p.evaluate(()=>{s.phase='running';room.sync(s,v)});
+           await button('Monitor').tap();
+           await target.waitFor();
+           await button('Mover').dragTo(target);
+           await button('Confirmar').tap();
+           await button('Máscara').tap();
+           await target.tap();
+           await button('Confirmar').tap();
+           assert.deepEqual(await p.evaluate(()=>actions),['monitor_on','oxygen_on']);
+           await p.screenshot({path:'view'+width+'.jpg'});
+           assert.deepEqual(errors,[]);
+           await p.evaluate(()=>room.dispose());
+           console.log('PASS bedside',width,height);await p.close()
+          }
+          await b.close()
+          JS
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xr-test-views
+          path: view*.jpg
+          retention-days: 1
   private-test:
     if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
     runs-on: ubuntu-24.04
@@ -11,7 +82,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: InstructorMap/yuna-academy
-          ref: f4a3b50d08c8a7c570e118067ba867d48fbc5f1b
+          ref: 0146ae650638d1591e9750f69c968aa07f264bff
           persist-credentials: false
           lfs: true
           path: source
@@ -25,7 +96,7 @@ jobs:
       - name: Build exact XR source inside disposable container without credentials
         run: |
           set -euo pipefail
-          test "$(git -C source rev-parse HEAD)" = "f4a3b50d08c8a7c570e118067ba867d48fbc5f1b"
+          test "$(git -C source rev-parse HEAD)" = "0146ae650638d1591e9750f69c968aa07f264bff"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" || test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
           mkdir "$RUNNER_TEMP/out"
           cp -L "$JAVA_HOME/lib/security/cacerts" "$RUNNER_TEMP/truststore"
@@ -34,7 +105,7 @@ jobs:
             -v "$JAVA_HOME:$JAVA_HOME:ro" -v "$ANDROID_HOME:$ANDROID_HOME:ro" \
             -v "$RUNNER_TEMP/truststore:/truststore:ro" -e JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=/truststore" \
             -v "$nodeHome:/node:ro" -e JAVA_HOME -e ANDROID_HOME \
-            -e GITHUB_ACTIONS=true -e GITHUB_RUN_NUMBER=51 -w /src/mobile/acsa-android ubuntu:24.04 bash -se <<'BUILD'
+            -e GITHUB_ACTIONS=true -e GITHUB_RUN_NUMBER=52 -w /src/mobile/acsa-android ubuntu:24.04 bash -se <<'BUILD'
           set -euo pipefail
           export PATH="$JAVA_HOME/bin:/node/bin:$PATH" DEBIAN_FRONTEND=noninteractive
           apt-get update -qq
@@ -60,7 +131,7 @@ jobs:
           test -f "$apk" && test ! -L "$apk" || exit 1
           cp "$apk" "$RUNNER_TEMP/unsigned.apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/unsigned.apk" > "$RUNNER_TEMP/badging"
-          grep "^package: name='ar.com.acsaedu.app' versionCode='40051' versionName='0.5.9'" "$RUNNER_TEMP/badging"
+          grep "^package: name='ar.com.acsaedu.app' versionCode='40052' versionName='0.6.0'" "$RUNNER_TEMP/badging"
       - name: Sign and verify with EMP on the host
         env:
           EMP_KEYSTORE_BASE64: ${{ secrets.EMP_KEYSTORE_BASE64 }}
@@ -95,28 +166,28 @@ jobs:
           set -euo pipefail
           cat > "$RUNNER_TEMP/recipient.pem" <<'CERT'
           -----BEGIN CERTIFICATE-----
-          MIIEBTCCAm2gAwIBAgIUDkZkbsugmqlMdEdsI3zjUF2MbZgwDQYJKoZIhvcNAQEL
-          BQAwEjEQMA4GA1UEAwwHQUNTQS1YUjAeFw0yNjEyMjgxNjQ1MDFaFw0yNjEyMzAx
-          NjQ1MDFaMBIxEDAOBgNVBAMMB0FDU0EtWFIwggGiMA0GCSqGSIb3DQEBAQUAA4IB
-          jwAwggGKAoIBgQC5/pWZ4rlsSx28iAcgBQocgmNexS6gjj2OPtAXa3E/cbw8DTIq
-          ZwT3JC4vk+aHKpLjlsEEo35H9rOi+OvN+J9kLADtgZlf3nXbYLRVi20X8YGYJ2+z
-          d/7Rui/HxF5bh5/Ic4KFfqNoaqsZBB/6LOAP7LA/fGTf8+HHWm9E8a1rw1sPyTQq
-          nXmsmoWpFJHQhhfoZtmobwwLocDM/Sc5UhduqJ4jSqETWmynREyUBnhNqPiyNWVu
-          vObL05B1xV7erSDZGWBe2rRzUT0o/kdssW+IRD0wJf3qgMDeCkvOMHM99e5S5Iel
-          tsSbdjtk6ByidL3UNX/8TR3QKX4m3CS+iHZmJOCvzj/hYDUvqpq99IvI82KKwBEE
-          L9MmeCZ0FJZh0DJT+kfAHkyfYzvq6sHMf7/OwsopxgVbDBo8YLkzWvVdVqpJlbOf
-          DuU+zlzcvz0iATDcp6wun54UoFBF9K1hdvtj6yDOUN/TCYDzS2pIEO4pbxz2MuQV
-          J3O3ryzQ0OUJy2cCAwEAAaNTMFEwHQYDVR0OBBYEFBiQ081O8E4wLBnGjOkjxg0m
-          J6WHMB8GA1UdIwQYMBaAFBiQ081O8E4wLBnGjOkjxg0mJ6WHMA8GA1UdEwEB/wQF
-          MAMBAf8wDQYJKoZIhvcNAQELBQADggGBACpBkweMKPRiTWcVpR3ab+W1CrLlEeqi
-          ag0DalHYwrwEv+eReAPY9DbDW+sExsY8iyZDAF1gYK0WaeaMBMYJ4CFrcFhVMm5o
-          JB1VOCNGDai5mwuSS5YAUg9q+Ypx6mmlv3k5bRjSlW4PGYxZ4r61fZlimIUxW9b+
-          pNzy0zsRo35OctLbiWdVncJ5GO08Pkb/ZVl9G4x/UX4d/wI8f5+4JqjOqrWJT0x5
-          CQvNICPqqQqZ1iXG4l0+xkT30Ww3NA5qXqg3Xl4lSHacaxRJQa3iCJQvB8q//0uS
-          T5OzTsTniuf1xAbVlu23PrCRFPUnGrbZEpmU1lnWO3HmrajpK1tg0zCsEkll6/C0
-          mYBxQPx3yuaOue5M4kVRq2Enszu4Tn66tzKL9yOCT2TKo8ipHzmUO2x8UH7cMVPy
-          wqpRcve72Jpys6/6zlPvpOT4ZtU11EKvzw/m5nksqMCBfT79ca2DY775V9PYC1pF
-          7Rl0ZtRFY7c0zzcZ15wHTJo7917rI4mG2g==
+          MIIEDTCCAnWgAwIBAgIUWeSF1hxvzSJfVooI/2eVOPj5fkwwDQYJKoZIhvcNAQEL
+          BQAwFjEUMBIGA1UEAwwLQUNTQS1YUi0wNjAwHhcNMjYxMjI4MTcwODQ4WhcNMjYx
+          MjMwMTcwODQ4WjAWMRQwEgYDVQQDDAtBQ1NBLVhSLTA2MDCCAaIwDQYJKoZIhvcN
+          AQEBBQADggGPADCCAYoCggGBAJ5s7FnKQkU2RZxj0nevtkmX7jmKgPEdZAJH5hD8
+          Ip0PcItcj5o7xBDv8AfvKCPV/bbAHCndPHSwIocFlNRyuvZ41WAF3jzyyMjgZ0Xm
+          8Rb29+ys9tupfWeRO14Sl9NTHJe90rrjA+pmRVOCAHFU+Ot8olhf9fAfHbtcJ+zh
+          zrc+76XuuCYc8xXBLndvcKfuWYImxVpcIl1Zw/9cwN/VT6puxkiluKyfIfHc6ZSD
+          bCJWSgyRb5eZGpVc170ZRqJ7J0lKZd32ZrqV8hDw11k/7N8yjjTqWGVEN+k2Xfnr
+          +PeX4KcpgG00i9a41iS7DufkwPWZfG1pU5DKiHR3G8V9tZg6tNVW83aMIkh5RXNh
+          1lM3D8NMD7Y5ynU+XdirWUY5ylHehgX7+BBqz6utg8h/SpDdsNg4hHQcF4ZiLF9W
+          /AsaF81Q9RvpuNVTfjUMnxnj/69LiiPfxZyX1+dyeXjnx4krinPVP6myOQnCGb6a
+          6N2axTiJ/BFEtaQ3Stk3HPGzbwIDAQABo1MwUTAdBgNVHQ4EFgQU0S3BFN8JlPfH
+          datFdl7xQfISobQwHwYDVR0jBBgwFoAU0S3BFN8JlPfHdatFdl7xQfISobQwDwYD
+          VR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAWIQ3N0PhnCpFkIXeqoll
+          EX0nRE0lyH+VIJXhuDKwLrYXRZZiKOG6ZYbVHro9zYQxlB/m199YenGZKzGhCRB5
+          WJVuF3Fvfs137P9kAirD7DhE2OTn2mhBJARUTTcXNOKD07eC4vxoRo3lvCmjRum3
+          xr1SwH+yZ+WeJ7x4SH37zGSAj/3tLY8KK9KMhZ0ATgZpyFeMXlcWVRpFrwxgb56G
+          +Mnf5ySvJhyyNJkdwyytsEzXQB9ZJF/GW8BO8HEMtztiaupj29e1ANapbrHqr9Px
+          nH62BJlR99T5jM7jI+HYbSQzy7tb8rdjH9DKOmCsVhHQ0kkXzgLtMMkQHZV4FEm6
+          8w3ICXyFPjXcF+xRzNxeIXG9CmK0k07//Z9MYOgVKbVw+2aq2RgVGm3o7lU2j+Mg
+          JC1BeKveNAQlyb0r91Gi3aTgZbvGHAUrwTMebEwr5DPdktRDoVNp4W23hOY+Y0rK
+          xzFgORWQR0Qss2A7UCz2lIRjF/f92VM7e3BgkLyhHZXZ
           -----END CERTIFICATE-----
           CERT
           openssl cms -encrypt -binary -aes-256-gcm -in signed-release/ACSA-release.apk -outform DER -out ACSA.cms "$RUNNER_TEMP/recipient.pem"
