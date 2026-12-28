@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: InstructorMap/yuna-academy
-          ref: 9c15cdead37d7cc2d1edcf14cdc4602d7e46e0cc
+          ref: 9fb0e353261c775561fab1ae0830c8674c6c7800
           persist-credentials: false
           lfs: true
           path: source
@@ -86,7 +86,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: InstructorMap/yuna-academy
-          ref: 9c15cdead37d7cc2d1edcf14cdc4602d7e46e0cc
+          ref: 9fb0e353261c775561fab1ae0830c8674c6c7800
           persist-credentials: false
           lfs: true
           path: source
@@ -100,7 +100,7 @@ jobs:
       - name: Build exact XR source inside disposable container without credentials
         run: |
           set -euo pipefail
-          test "$(git -C source rev-parse HEAD)" = "9c15cdead37d7cc2d1edcf14cdc4602d7e46e0cc"
+          test "$(git -C source rev-parse HEAD)" = "9fb0e353261c775561fab1ae0830c8674c6c7800"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" || test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
           mkdir "$RUNNER_TEMP/out"
           cp -L "$JAVA_HOME/lib/security/cacerts" "$RUNNER_TEMP/truststore"
@@ -109,7 +109,7 @@ jobs:
             -v "$JAVA_HOME:$JAVA_HOME:ro" -v "$ANDROID_HOME:$ANDROID_HOME:ro" \
             -v "$RUNNER_TEMP/truststore:/truststore:ro" -e JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=/truststore" \
             -v "$nodeHome:/node:ro" -e JAVA_HOME -e ANDROID_HOME \
-            -e GITHUB_ACTIONS=true -e GITHUB_RUN_NUMBER=53 -w /src/mobile/acsa-android ubuntu:24.04 bash -se <<'BUILD'
+            -e GITHUB_ACTIONS=true -e GITHUB_RUN_NUMBER=54 -w /src/mobile/acsa-android ubuntu:24.04 bash -se <<'BUILD'
           set -euo pipefail
           export PATH="$JAVA_HOME/bin:/node/bin:$PATH" DEBIAN_FRONTEND=noninteractive
           apt-get update -qq
@@ -135,7 +135,7 @@ jobs:
           test -f "$apk" && test ! -L "$apk" || exit 1
           cp "$apk" "$RUNNER_TEMP/unsigned.apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/unsigned.apk" > "$RUNNER_TEMP/badging"
-          grep "^package: name='ar.com.acsaedu.app' versionCode='40053' versionName='0.6.1'" "$RUNNER_TEMP/badging"
+          grep "^package: name='ar.com.acsaedu.app' versionCode='40054' versionName='0.6.1'" "$RUNNER_TEMP/badging"
       - name: Sign and verify with EMP on the host
         env:
           EMP_KEYSTORE_BASE64: ${{ secrets.EMP_KEYSTORE_BASE64 }}
