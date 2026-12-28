@@ -28,9 +28,11 @@ jobs:
           test "$(git -C source rev-parse HEAD)" = "f4a3b50d08c8a7c570e118067ba867d48fbc5f1b"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" || test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
           mkdir "$RUNNER_TEMP/out"
+          cp -L "$JAVA_HOME/lib/security/cacerts" "$RUNNER_TEMP/truststore"
           nodeHome=$(dirname "$(dirname "$(command -v node)")")
           docker run --rm -i -v "$PWD/source:/src" -v "$RUNNER_TEMP/out:/out" \
             -v "$JAVA_HOME:$JAVA_HOME:ro" -v "$ANDROID_HOME:$ANDROID_HOME:ro" \
+            -v "$RUNNER_TEMP/truststore:/truststore:ro" -e JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=/truststore" \
             -v "$nodeHome:/node:ro" -e JAVA_HOME -e ANDROID_HOME \
             -e GITHUB_ACTIONS=true -e GITHUB_RUN_NUMBER=51 -w /src/mobile/acsa-android ubuntu:24.04 bash -se <<'BUILD'
           set -euo pipefail
@@ -44,7 +46,11 @@ jobs:
           npm run android:prepare
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          for attempt in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon -Djavax.net.ssl.trustStore=/truststore && break
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep 15
+          done
           cd ..
           apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
           node scripts/verify-apk.mjs "$apk" www
