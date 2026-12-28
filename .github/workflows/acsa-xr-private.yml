@@ -1,4 +1,4 @@
-name: ACSA XR 0.6.0 private test
+name: ACSA XR 0.6.1 private test
 on: workflow_dispatch
 permissions:
   contents: read
@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: InstructorMap/yuna-academy
-          ref: ceb0549f5da569d63ab70266824ffdbded6a8438
+          ref: 9c15cdead37d7cc2d1edcf14cdc4602d7e46e0cc
           persist-credentials: false
           lfs: true
           path: source
@@ -63,6 +63,8 @@ jobs:
            await target.tap();
            await button('Confirmar').tap();
            assert.deepEqual(await p.evaluate(()=>actions),['monitor_on','oxygen_on']);
+           await p.evaluate(()=>{s.tasks={apollo:{who:"apollo",start:10,end:22},sophia:{who:"sophia",start:12,end:20}};room.sync(s,v)});
+           await p.waitForFunction(()=>document.querySelector("canvas[data-tutors=ready]"));
            await p.screenshot({path:'view'+width+'.jpg'});
            assert.deepEqual(errors,[]);
            await p.evaluate(()=>room.dispose());
@@ -84,7 +86,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: InstructorMap/yuna-academy
-          ref: ceb0549f5da569d63ab70266824ffdbded6a8438
+          ref: 9c15cdead37d7cc2d1edcf14cdc4602d7e46e0cc
           persist-credentials: false
           lfs: true
           path: source
@@ -98,7 +100,7 @@ jobs:
       - name: Build exact XR source inside disposable container without credentials
         run: |
           set -euo pipefail
-          test "$(git -C source rev-parse HEAD)" = "ceb0549f5da569d63ab70266824ffdbded6a8438"
+          test "$(git -C source rev-parse HEAD)" = "9c15cdead37d7cc2d1edcf14cdc4602d7e46e0cc"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" || test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
           mkdir "$RUNNER_TEMP/out"
           cp -L "$JAVA_HOME/lib/security/cacerts" "$RUNNER_TEMP/truststore"
@@ -107,7 +109,7 @@ jobs:
             -v "$JAVA_HOME:$JAVA_HOME:ro" -v "$ANDROID_HOME:$ANDROID_HOME:ro" \
             -v "$RUNNER_TEMP/truststore:/truststore:ro" -e JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=/truststore" \
             -v "$nodeHome:/node:ro" -e JAVA_HOME -e ANDROID_HOME \
-            -e GITHUB_ACTIONS=true -e GITHUB_RUN_NUMBER=52 -w /src/mobile/acsa-android ubuntu:24.04 bash -se <<'BUILD'
+            -e GITHUB_ACTIONS=true -e GITHUB_RUN_NUMBER=53 -w /src/mobile/acsa-android ubuntu:24.04 bash -se <<'BUILD'
           set -euo pipefail
           export PATH="$JAVA_HOME/bin:/node/bin:$PATH" DEBIAN_FRONTEND=noninteractive
           apt-get update -qq
@@ -133,7 +135,7 @@ jobs:
           test -f "$apk" && test ! -L "$apk" || exit 1
           cp "$apk" "$RUNNER_TEMP/unsigned.apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/unsigned.apk" > "$RUNNER_TEMP/badging"
-          grep "^package: name='ar.com.acsaedu.app' versionCode='40052' versionName='0.6.0'" "$RUNNER_TEMP/badging"
+          grep "^package: name='ar.com.acsaedu.app' versionCode='40053' versionName='0.6.1'" "$RUNNER_TEMP/badging"
       - name: Sign and verify with EMP on the host
         env:
           EMP_KEYSTORE_BASE64: ${{ secrets.EMP_KEYSTORE_BASE64 }}
@@ -168,28 +170,29 @@ jobs:
           set -euo pipefail
           cat > "$RUNNER_TEMP/recipient.pem" <<'CERT'
           -----BEGIN CERTIFICATE-----
-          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
+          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
+          ZFNJQTntj1z5lV6K6krrT6RxJg==
           -----END CERTIFICATE-----
           CERT
           openssl cms -encrypt -binary -aes-256-gcm -in signed-release/ACSA-release.apk -outform DER -out ACSA.cms "$RUNNER_TEMP/recipient.pem"
